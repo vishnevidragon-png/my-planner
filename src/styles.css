@@ -455,3 +455,21 @@ footer{color:var(--subtle);padding:32px}
   .auth-card{padding:27px 22px;border-radius:23px}
 }
 @media(hover:none){.task-row:hover{transform:none}.delete-btn{opacity:1}}
+
+
+/* Gentle recurring encouragement animation */
+.encouragement {
+  opacity: 0;
+  transform: translateY(12px) scale(.96);
+  filter: blur(3px);
+  transition: opacity 850ms ease, transform 850ms cubic-bezier(.2,.75,.25,1), filter 850ms ease;
+  pointer-events: none;
+}
+.encouragement.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .encouragement { transition: none; }
+}
