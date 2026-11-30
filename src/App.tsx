@@ -29,25 +29,35 @@ export default function App() {
   const [filter, setFilter] = useState("Все");
   const [profileName, setProfileName] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">(() => (localStorage.getItem("my-planner-theme") as "light" | "dark") || "light");
-  const [showEncouragement, setShowEncouragement] = useState(true);
+  const encouragementPhrase = "У тебя всё получится!";
+  const [encouragementText, setEncouragementText] = useState("");
 
   useEffect(() => {
-    let hideTimer: ReturnType<typeof setTimeout>;
-    let showTimer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout>;
+    let index = 0;
+    let deleting = false;
     let cancelled = false;
-    const cycle = () => {
+
+    const tick = () => {
       if (cancelled) return;
-      setShowEncouragement(true);
-      hideTimer = setTimeout(() => {
-        setShowEncouragement(false);
-        showTimer = setTimeout(cycle, 2500);
-      }, 4000);
+      if (!deleting && index < encouragementPhrase.length) {
+        index += 1;
+        setEncouragementText(encouragementPhrase.slice(0, index));
+        timer = setTimeout(tick, 82);
+      } else if (!deleting) {
+        timer = setTimeout(() => { deleting = true; tick(); }, 1900);
+      } else if (index > 0) {
+        index -= 1;
+        setEncouragementText(encouragementPhrase.slice(0, index));
+        timer = setTimeout(tick, 42);
+      } else {
+        deleting = false;
+        timer = setTimeout(tick, 2500);
+      }
     };
-    hideTimer = setTimeout(() => {
-      setShowEncouragement(false);
-      showTimer = setTimeout(cycle, 2500);
-    }, 4000);
-    return () => { cancelled = true; clearTimeout(hideTimer); clearTimeout(showTimer); };
+
+    timer = setTimeout(tick, 650);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, []);
 
   useEffect(() => {
@@ -168,7 +178,7 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div className="crumb">Моё пространство <span>/</span> <b>{active}</b></div><div className="topbar-actions"><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Включить тёмную тему" : "Включить светлую тему"}>{theme === "light" ? <Moon size={17}/> : <Sun size={17}/>}<span>{theme === "light" ? "Тёмная тема" : "Светлая тема"}</span></button><button className="primary-btn top-add" onClick={()=>setShowForm(true)}><Plus size={18}/> Новая задача</button></div></header>
       {authError && <div className="inline-error">{authError}<button onClick={()=>setAuthError("")}>×</button></div>}
-      <section className="welcome"><div><div className="eyebrow">ТВОЙ ПЛАН НА ДЕНЬ</div><h1>Привет, {profileName.split(" ")[0]}!<br/>Всё начинается с шага <span>✦</span></h1><p className="date-line">Начинай каждый свой день с планирования</p><p className="date-line">{dateLabel.charAt(0).toUpperCase()+dateLabel.slice(1)} · Сделай сегодня немного для себя</p></div><div className="welcome-art"><div className={`art-note encouragement ${showEncouragement ? "is-visible" : ""}`} aria-live="polite">У тебя всё<br/>получится!</div><div className="art-star">✦</div></div></section>
+      <section className="welcome"><div><div className="eyebrow">ТВОЙ ПЛАН НА ДЕНЬ</div><h1>Привет, {profileName.split(" ")[0]}!<br/>Всё начинается с шага <span>✦</span></h1><p className="date-line">Начинай каждый свой день с планирования</p><p className="date-line">{dateLabel.charAt(0).toUpperCase()+dateLabel.slice(1)} · Сделай сегодня немного для себя</p></div><div className="welcome-art"><div className="art-note encouragement typewriter-note" aria-live="polite"><span>{encouragementText}</span><span className="typing-caret" aria-hidden="true">|</span></div><div className="art-star">✦</div></div></section>
       <section className="stats"><div className="stat-card lavender"><div className="stat-top"><span>Задач сегодня</span><CalendarDays size={19}/></div><strong>{todayTasks.length}</strong><small>Запланировано на сегодня</small></div><div className="stat-card mint"><div className="stat-top"><span>Выполнено</span><CheckCircle2 size={19}/></div><strong>{done}</strong><small>Всего завершённых задач</small></div><div className="stat-card peach"><div className="stat-top"><span>Прогресс дня</span><Target size={19}/></div><strong>{progress}%</strong><div className="progress-track"><div style={{width:`${progress}%`}}/></div></div></section>
       <section className="tasks-section" key={active}><div className="section-heading"><div><div className="eyebrow">НЕБОЛЬШИЕ ДЕЛА — БОЛЬШОЙ ПРОГРЕСС</div><h2>{active==="Сегодня"?"Задачи на сегодня":active}</h2></div><button className="text-btn" onClick={()=>setActive("Все задачи")}>Все задачи <span>→</span></button></div>
         <div className="toolbar"><div className="search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти задачу..."/></div><div className="filters">{["Все","Активные","Выполнено"].map(f=><button key={f} onClick={()=>setFilter(f)} className={filter===f?"filter-active":""}>{f}</button>)}</div></div>
