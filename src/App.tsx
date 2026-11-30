@@ -1,20 +1,23 @@
-import { useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X } from "lucide-react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { CalendarDays, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X, LogOut, Mail, Lock, UserRound } from "lucide-react";
+import { supabase } from "./lib/supabase";
+import type { User } from "@supabase/supabase-js";
 
 type Task = { id: string; title: string; date: string; time: string; category: string; priority: "Низкий" | "Средний" | "Высокий"; done: boolean };
-const today = new Date().toISOString().slice(0, 10);
-const initial: Task[] = [
-  { id: "1", title: "Составить план на неделю", date: today, time: "09:00", category: "Личное", priority: "Высокий", done: true },
-  { id: "2", title: "Разобрать рабочие задачи", date: today, time: "11:30", category: "Работа", priority: "Средний", done: false },
-  { id: "3", title: "Выделить время на обучение", date: today, time: "18:00", category: "Обучение", priority: "Средний", done: false },
-  { id: "4", title: "Прогулка и отдых", date: today, time: "20:00", category: "Личное", priority: "Низкий", done: false }
-];
+const today = new Date().toLocaleDateString("en-CA");
 const dateLabel = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
 export default function App() {
-  const [tasks, setTasks] = useState<Task[]>(() => {
-    try { const saved = localStorage.getItem("my-planner-tasks"); return saved ? JSON.parse(saved) as Task[] : initial; } catch { return initial; }
-  });
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [loadingTasks, setLoadingTasks] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [active, setActive] = useState("Сегодня");
   const [query, setQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -24,8 +27,41 @@ export default function App() {
   const [category, setCategory] = useState("Личное");
   const [priority, setPriority] = useState<Task["priority"]>("Средний");
   const [filter, setFilter] = useState("Все");
+  const [profileName, setProfileName] = useState("");
 
-  const save = (next: Task[]) => { setTasks(next); localStorage.setItem("my-planner-tasks", JSON.stringify(next)); };
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) setAuthError(error.message);
+      setUser(data.session?.user ?? null);
+      setAuthLoading(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setAuthError("");
+      setAuthMessage("");
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!user) { setTasks([]); setProfileName(""); return; }
+    let activeRequest = true;
+    setLoadingTasks(true);
+    const load = async () => {
+      const [{ data, error }, { data: profile }] = await Promise.all([
+        supabase.from("tasks").select("*").eq("user_id", user.id).order("task_date").order("task_time"),
+        supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle()
+      ]);
+      if (!activeRequest) return;
+      if (error) setAuthError("Не удалось загрузить задачи: " + error.message);
+      else setTasks((data ?? []).map((t: any) => ({ id: t.id, title: t.title, date: t.task_date, time: String(t.task_time).slice(0,5), category: t.category, priority: t.priority, done: t.done })));
+      setProfileName(profile?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Мой профиль");
+      setLoadingTasks(false);
+    };
+    load();
+    return () => { activeRequest = false; };
+  }, [user]);
+
   const visible = useMemo(() => tasks.filter(t => {
     const matchesTab = active === "Все задачи" || (active === "Сегодня" ? t.date === today : active === "Запланировано" ? t.date > today : true);
     const matchesQuery = t.title.toLowerCase().includes(query.toLowerCase());
@@ -36,52 +72,85 @@ export default function App() {
   const todayTasks = tasks.filter(t => t.date === today);
   const progress = todayTasks.length ? Math.round(todayTasks.filter(t => t.done).length / todayTasks.length * 100) : 0;
 
-  function addTask(e: React.FormEvent) {
-    e.preventDefault(); if (!title.trim()) return;
-    save([...tasks, { id: crypto.randomUUID(), title: title.trim(), date, time, category, priority, done: false }]);
+  async function submitAuth(e: FormEvent) {
+    e.preventDefault(); setAuthError(""); setAuthMessage("");
+    if (authMode === "signup") {
+      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName.trim() } } });
+      if (error) setAuthError(error.message);
+      else if (data.session) setAuthMessage("Аккаунт создан. Добро пожаловать!");
+      else setAuthMessage("Почти готово! Проверь почту и перейди по ссылке подтверждения регистрации.");
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) setAuthError(error.message);
+    }
+  }
+  async function googleLogin() {
+    setAuthError(""); setAuthMessage("");
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/my-planner/" } });
+    if (error) setAuthError(error.message);
+  }
+  async function logout() { await supabase.auth.signOut(); setTasks([]); setActive("Сегодня"); }
+
+  async function addTask(e: FormEvent) {
+    e.preventDefault(); if (!title.trim() || !user) return;
+    const task: Task = { id: crypto.randomUUID(), title: title.trim(), date, time, category, priority, done: false };
+    const { error } = await supabase.from("tasks").insert({ id: task.id, user_id: user.id, title: task.title, task_date: task.date, task_time: task.time, category: task.category, priority: task.priority, done: false });
+    if (error) { setAuthError("Не удалось сохранить задачу: " + error.message); return; }
+    setTasks(prev => [...prev, task]);
     setTitle(""); setShowForm(false);
   }
-  function toggle(id: string) { save(tasks.map(t => t.id === id ? { ...t, done: !t.done } : t)); }
-  function remove(id: string) { save(tasks.filter(t => t.id !== id)); }
+  async function toggle(id: string) {
+    const task = tasks.find(t => t.id === id); if (!task) return;
+    const { error } = await supabase.from("tasks").update({ done: !task.done }).eq("id", id).eq("user_id", user!.id);
+    if (error) { setAuthError("Не удалось обновить задачу: " + error.message); return; }
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
+  }
+  async function remove(id: string) {
+    const { error } = await supabase.from("tasks").delete().eq("id", id).eq("user_id", user!.id);
+    if (error) { setAuthError("Не удалось удалить задачу: " + error.message); return; }
+    setTasks(prev => prev.filter(t => t.id !== id));
+  }
+
+  if (authLoading) return <div className="auth-screen"><div className="auth-card"><div className="brand-icon"><Sparkles size={21}/></div><h1>My Planner</h1><p>Загружаем твоё пространство…</p></div></div>;
+
+  if (!user) return <div className="auth-screen"><div className="auth-card">
+    <div className="auth-brand"><div className="brand-icon"><Sparkles size={22}/></div><div><b>my planner</b><small>твой личный помощник</small></div></div>
+    <div className="eyebrow">{authMode === "login" ? "СНОВА РАДЫ ТЕБЯ ВИДЕТЬ" : "ТВОЁ ЛИЧНОЕ ПРОСТРАНСТВО"}</div>
+    <h1>{authMode === "login" ? "С возвращением!" : "Создай аккаунт"}</h1>
+    <p className="auth-subtitle">{authMode === "login" ? "Войди, чтобы открыть свои задачи и планы." : "Зарегистрируйся, чтобы хранить свои планы отдельно."}</p>
+    <form onSubmit={submitAuth} className="auth-form">
+      {authMode === "signup" && <label><span><UserRound size={15}/> Как тебя зовут?</span><input value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Твоё имя" required/></label>}
+      <label><span><Mail size={15}/> Электронная почта</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>
+      <label><span><Lock size={15}/> Пароль</span><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Не менее 6 символов" required minLength={6} autoComplete={authMode==="login"?"current-password":"new-password"}/></label>
+      {authError && <div className="auth-alert error">{authError}</div>}
+      {authMessage && <div className="auth-alert success">{authMessage}</div>}
+      <button className="primary-btn auth-submit" type="submit">{authMode === "login" ? "Войти в аккаунт" : "Зарегистрироваться"}</button>
+    </form>
+    <div className="auth-divider"><span>или</span></div>
+    <button className="google-btn" onClick={googleLogin}><b>G</b> Продолжить с Google</button>
+    <p className="auth-switch">{authMode === "login" ? "Ещё нет аккаунта?" : "Уже есть аккаунт?"} <button onClick={()=>{setAuthMode(authMode==="login"?"signup":"login");setAuthError("");setAuthMessage("");}}>{authMode==="login"?"Зарегистрироваться":"Войти"}</button></p>
+    <p className="auth-privacy">Твои задачи доступны только в твоём аккаунте.</p>
+  </div></div>;
 
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-icon"><Sparkles size={21}/></div><div><b>my planner</b><small>твой личный помощник</small></div></div>
       <div className="nav-caption">МЕНЮ</div>
-      {[
-        {name:"Сегодня",icon:<LayoutDashboard size={18}/>},
-        {name:"Все задачи",icon:<ListTodo size={18}/>},
-        {name:"Запланировано",icon:<CalendarDays size={18}/>},
-        {name:"Цели",icon:<Target size={18}/>}
-      ].map(item=><button key={item.name} className={`nav-item ${active===item.name?"selected":""}`} onClick={()=>setActive(item.name)}>{item.icon}{item.name}{item.name==="Сегодня"&&<span className="nav-count">{todayTasks.length}</span>}</button>)}
-      <div className="sidebar-bottom"><div className="mini-card"><div className="mini-icon"><Sparkles size={17}/></div><b>Маленькие шаги — большие результаты</b><p>Планируй в своём ритме и отмечай каждый успех.</p></div><div className="profile"><div className="avatar">Ю</div><div><b>Мой профиль</b><small>Личное пространство</small></div></div></div>
+      {[{name:"Сегодня",icon:<LayoutDashboard size={18}/>},{name:"Все задачи",icon:<ListTodo size={18}/>},{name:"Запланировано",icon:<CalendarDays size={18}/>},{name:"Цели",icon:<Target size={18}/>}].map(item=><button key={item.name} className={`nav-item ${active===item.name?"selected":""}`} onClick={()=>setActive(item.name)}>{item.icon}{item.name}{item.name==="Сегодня"&&<span className="nav-count">{todayTasks.length}</span>}</button>)}
+      <div className="sidebar-bottom"><div className="mini-card"><div className="mini-icon"><Sparkles size={17}/></div><b>Маленькие шаги — большие результаты</b><p>Планируй в своём ритме и отмечай каждый успех.</p></div><div className="profile"><div className="avatar">{(profileName[0]||"П").toUpperCase()}</div><div className="profile-details"><b>{profileName}</b><small>{user.email}</small></div><button className="logout-btn" onClick={logout} title="Выйти из аккаунта" aria-label="Выйти из аккаунта"><LogOut size={17}/></button></div></div>
     </aside>
     <main className="main">
       <header className="topbar"><div className="crumb">Моё пространство <span>/</span> <b>{active}</b></div><button className="primary-btn top-add" onClick={()=>setShowForm(true)}><Plus size={18}/> Новая задача</button></header>
-      <section className="welcome"><div><div className="eyebrow">ТВОЙ ПЛАН НА ДЕНЬ</div><h1>Привет! Всё начинается<br/>с маленького шага <span>✦</span></h1><p className="date-line">{dateLabel.charAt(0).toUpperCase()+dateLabel.slice(1)} · Сделай сегодня немного для себя</p></div><div className="welcome-art"><div className="sun">☀</div><div className="art-note">У тебя всё<br/>получится!</div><div className="art-star">✦</div></div></section>
-      <section className="stats">
-        <div className="stat-card lavender"><div className="stat-top"><span>Задач сегодня</span><CalendarDays size={19}/></div><strong>{todayTasks.length}</strong><small>Запланировано на сегодня</small></div>
-        <div className="stat-card mint"><div className="stat-top"><span>Выполнено</span><CheckCircle2 size={19}/></div><strong>{done}</strong><small>Всего завершённых задач</small></div>
-        <div className="stat-card peach"><div className="stat-top"><span>Прогресс дня</span><Target size={19}/></div><strong>{progress}%</strong><div className="progress-track"><div style={{width:`${progress}%`}}/></div></div>
-      </section>
-      <section className="tasks-section" key={active}>
-        <div className="section-heading"><div><div className="eyebrow">НЕБОЛЬШИЕ ДЕЛА — БОЛЬШОЙ ПРОГРЕСС</div><h2>{active==="Сегодня"?"Задачи на сегодня":active}</h2></div><button className="text-btn" onClick={()=>setActive("Все задачи")}>Все задачи <span>→</span></button></div>
+      {authError && <div className="inline-error">{authError}<button onClick={()=>setAuthError("")}>×</button></div>}
+      <section className="welcome"><div><div className="eyebrow">ТВОЙ ПЛАН НА ДЕНЬ</div><h1>Привет, {profileName.split(" ")[0]}!<br/>Всё начинается с шага <span>✦</span></h1><p className="date-line">{dateLabel.charAt(0).toUpperCase()+dateLabel.slice(1)} · Сделай сегодня немного для себя</p></div><div className="welcome-art"><div className="sun">☀</div><div className="art-note">У тебя всё<br/>получится!</div><div className="art-star">✦</div></div></section>
+      <section className="stats"><div className="stat-card lavender"><div className="stat-top"><span>Задач сегодня</span><CalendarDays size={19}/></div><strong>{todayTasks.length}</strong><small>Запланировано на сегодня</small></div><div className="stat-card mint"><div className="stat-top"><span>Выполнено</span><CheckCircle2 size={19}/></div><strong>{done}</strong><small>Всего завершённых задач</small></div><div className="stat-card peach"><div className="stat-top"><span>Прогресс дня</span><Target size={19}/></div><strong>{progress}%</strong><div className="progress-track"><div style={{width:`${progress}%`}}/></div></div></section>
+      <section className="tasks-section" key={active}><div className="section-heading"><div><div className="eyebrow">НЕБОЛЬШИЕ ДЕЛА — БОЛЬШОЙ ПРОГРЕСС</div><h2>{active==="Сегодня"?"Задачи на сегодня":active}</h2></div><button className="text-btn" onClick={()=>setActive("Все задачи")}>Все задачи <span>→</span></button></div>
         <div className="toolbar"><div className="search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти задачу..."/></div><div className="filters">{["Все","Активные","Выполнено"].map(f=><button key={f} onClick={()=>setFilter(f)} className={filter===f?"filter-active":""}>{f}</button>)}</div></div>
-        <div className="task-list">{visible.length===0?<div className="empty"><div>🌱</div><b>Пока здесь пусто</b><span>Добавь задачу — и пусть день станет продуктивнее.</span><button className="primary-btn" onClick={()=>setShowForm(true)}><Plus size={17}/> Добавить задачу</button></div>:visible.map((task,index)=><article style={{animationDelay:`${Math.min(index*70,420)}ms`}} className={`task-row ${task.done?"is-done":""}`} key={task.id}><button className="check-btn" onClick={()=>toggle(task.id)} aria-label={task.done?"Отменить выполнение":"Отметить выполненной"}>{task.done?<CheckCircle2 size={22}/>:<Circle size={22}/>}</button><div className="task-main"><b>{task.title}</b><div className="task-meta"><span><Clock3 size={13}/>{task.time}</span><span className="category">{task.category}</span><span className={`priority p-${task.priority}`}>{task.priority} приоритет</span>{task.date!==today&&<span>{new Date(task.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</span>}</div></div><button className="delete-btn" onClick={()=>remove(task.id)} aria-label="Удалить задачу"><Trash2 size={17}/></button></article>)}</div>
+        <div className="task-list">{loadingTasks?<div className="empty"><div>⏳</div><b>Загружаем задачи…</b></div>:visible.length===0?<div className="empty"><div>🌱</div><b>Пока здесь пусто</b><span>Добавь задачу — и пусть день станет продуктивнее.</span><button className="primary-btn" onClick={()=>setShowForm(true)}><Plus size={17}/> Добавить задачу</button></div>:visible.map((task,index)=><article style={{animationDelay:`${Math.min(index*70,420)}ms`}} className={`task-row ${task.done?"is-done":""}`} key={task.id}><button className="check-btn" onClick={()=>toggle(task.id)} aria-label={task.done?"Отменить выполнение":"Отметить выполненной"}>{task.done?<CheckCircle2 size={22}/>:<Circle size={22}/>}</button><div className="task-main"><b>{task.title}</b><div className="task-meta"><span><Clock3 size={13}/>{task.time}</span><span className="category">{task.category}</span><span className={`priority p-${task.priority}`}>{task.priority} приоритет</span>{task.date!==today&&<span>{new Date(task.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</span>}</div></div><button className="delete-btn" onClick={()=>remove(task.id)} aria-label="Удалить задачу"><Trash2 size={17}/></button></article>)}</div>
       </section>
       <footer>С любовью к твоему времени <span>✦</span> My Planner</footer>
     </main>
-    <nav className="mobile-tabbar" aria-label="Основная навигация">
-      {[
-        {name:"Сегодня",icon:<LayoutDashboard size={20}/>},
-        {name:"Все задачи",icon:<ListTodo size={20}/>},
-        {name:"Добавить",icon:<Plus size={22}/>},
-        {name:"Запланировано",icon:<CalendarDays size={20}/>},
-        {name:"Цели",icon:<Target size={20}/>}
-      ].map(item=><button key={item.name} className={`mobile-tab ${active===item.name?"tab-active":""} ${item.name==="Добавить"?"tab-create":""}`} onClick={()=>item.name==="Добавить"?setShowForm(true):setActive(item.name)} aria-label={item.name}>
-        <span className="tab-icon">{item.icon}</span><small>{item.name==="Запланировано"?"Планы":item.name==="Все задачи"?"Задачи":item.name==="Добавить"?"":item.name}</small>
-      </button>)}
-    </nav>
+    <nav className="mobile-tabbar" aria-label="Основная навигация">{[{name:"Сегодня",icon:<LayoutDashboard size={20}/>},{name:"Все задачи",icon:<ListTodo size={20}/>},{name:"Добавить",icon:<Plus size={22}/>},{name:"Запланировано",icon:<CalendarDays size={20}/>},{name:"Цели",icon:<Target size={20}/>}].map(item=><button key={item.name} className={`mobile-tab ${active===item.name?"tab-active":""} ${item.name==="Добавить"?"tab-create":""}`} onClick={()=>item.name==="Добавить"?setShowForm(true):setActive(item.name)} aria-label={item.name}><span className="tab-icon">{item.icon}</span><small>{item.name==="Запланировано"?"Планы":item.name==="Все задачи"?"Задачи":item.name==="Добавить"?"":item.name}</small></button>)}</nav>
     {showForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false)}}><form className="modal" onSubmit={addTask}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ДЕЛО</div><h2>Добавить задачу</h2></div><button type="button" className="close-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>Название задачи<input autoFocus required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Например, прочитать 20 страниц"/></label><div className="form-grid"><label>Дата<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Время<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><div className="form-grid"><label>Категория<select value={category} onChange={e=>setCategory(e.target.value)}>{["Личное","Работа","Обучение","Семья","Здоровье","Другое"].map(x=><option key={x}>{x}</option>)}</select></label><label>Приоритет<select value={priority} onChange={e=>setPriority(e.target.value as Task["priority"])}>{["Низкий","Средний","Высокий"].map(x=><option key={x}>{x}</option>)}</select></label></div><button className="primary-btn submit-btn" type="submit"><Plus size={18}/> Сохранить задачу</button></form></div>}
   </div>;
 }
