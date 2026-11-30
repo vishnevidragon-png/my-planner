@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X, LogOut, Mail, Lock, UserRound } from "lucide-react";
+import { CalendarDays, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X, LogOut, Mail, Lock, UserRound, Sun, Moon } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
@@ -28,6 +28,12 @@ export default function App() {
   const [priority, setPriority] = useState<Task["priority"]>("Средний");
   const [filter, setFilter] = useState("Все");
   const [profileName, setProfileName] = useState("");
+  const [theme, setTheme] = useState<"light" | "dark">(() => (localStorage.getItem("my-planner-theme") as "light" | "dark") || "light");
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("my-planner-theme", theme);
+  }, [theme]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -113,7 +119,7 @@ export default function App() {
 
   if (authLoading) return <div className="auth-screen"><div className="auth-card"><div className="brand-icon"><Sparkles size={21}/></div><h1>My Planner</h1><p>Загружаем твоё пространство…</p></div></div>;
 
-  if (!user) return <div className="auth-screen"><div className="auth-card">
+  if (!user) return <div className="auth-screen"><button className="theme-toggle auth-theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Включить тёмную тему" : "Включить светлую тему"}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}<span>{theme === "light" ? "Тёмная тема" : "Светлая тема"}</span></button><div className="auth-card">
     <div className="auth-brand"><div className="brand-icon"><Sparkles size={22}/></div><div><b>my planner</b><small>твой личный помощник</small></div></div>
     <div className="eyebrow">{authMode === "login" ? "СНОВА РАДЫ ТЕБЯ ВИДЕТЬ" : "ТВОЁ ЛИЧНОЕ ПРОСТРАНСТВО"}</div>
     <h1>{authMode === "login" ? "С возвращением!" : "Создай аккаунт"}</h1>
@@ -140,7 +146,7 @@ export default function App() {
       <div className="sidebar-bottom"><div className="mini-card"><div className="mini-icon"><Sparkles size={17}/></div><b>Маленькие шаги — большие результаты</b><p>Планируй в своём ритме и отмечай каждый успех.</p></div><div className="profile"><div className="avatar">{(profileName[0]||"П").toUpperCase()}</div><div className="profile-details"><b>{profileName}</b><small>{user.email}</small></div><button className="logout-btn" onClick={logout} title="Выйти из аккаунта" aria-label="Выйти из аккаунта"><LogOut size={17}/></button></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="crumb">Моё пространство <span>/</span> <b>{active}</b></div><button className="primary-btn top-add" onClick={()=>setShowForm(true)}><Plus size={18}/> Новая задача</button></header>
+      <header className="topbar"><div className="crumb">Моё пространство <span>/</span> <b>{active}</b></div><div className="topbar-actions"><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Включить тёмную тему" : "Включить светлую тему"}>{theme === "light" ? <Moon size={17}/> : <Sun size={17}/>}<span>{theme === "light" ? "Тёмная тема" : "Светлая тема"}</span></button><button className="primary-btn top-add" onClick={()=>setShowForm(true)}><Plus size={18}/> Новая задача</button></div></header>
       {authError && <div className="inline-error">{authError}<button onClick={()=>setAuthError("")}>×</button></div>}
       <section className="welcome"><div><div className="eyebrow">ТВОЙ ПЛАН НА ДЕНЬ</div><h1>Привет, {profileName.split(" ")[0]}!<br/>Всё начинается с шага <span>✦</span></h1><p className="date-line">{dateLabel.charAt(0).toUpperCase()+dateLabel.slice(1)} · Сделай сегодня немного для себя</p></div><div className="welcome-art"><div className="sun">☀</div><div className="art-note">У тебя всё<br/>получится!</div><div className="art-star">✦</div></div></section>
       <section className="stats"><div className="stat-card lavender"><div className="stat-top"><span>Задач сегодня</span><CalendarDays size={19}/></div><strong>{todayTasks.length}</strong><small>Запланировано на сегодня</small></div><div className="stat-card mint"><div className="stat-top"><span>Выполнено</span><CheckCircle2 size={19}/></div><strong>{done}</strong><small>Всего завершённых задач</small></div><div className="stat-card peach"><div className="stat-top"><span>Прогресс дня</span><Target size={19}/></div><strong>{progress}%</strong><div className="progress-track"><div style={{width:`${progress}%`}}/></div></div></section>
