@@ -71,6 +71,17 @@ export default function App() {
       </section>
       <footer>С любовью к твоему времени <span>✦</span> My Planner</footer>
     </main>
+    <nav className="mobile-tabbar" aria-label="Основная навигация">
+      {[
+        {name:"Сегодня",icon:<LayoutDashboard size={20}/>},
+        {name:"Все задачи",icon:<ListTodo size={20}/>},
+        {name:"Добавить",icon:<Plus size={22}/>},
+        {name:"Запланировано",icon:<CalendarDays size={20}/>},
+        {name:"Цели",icon:<Target size={20}/>}
+      ].map(item=><button key={item.name} className={`mobile-tab ${active===item.name?"tab-active":""} ${item.name==="Добавить"?"tab-create":""}`} onClick={()=>item.name==="Добавить"?setShowForm(true):setActive(item.name)} aria-label={item.name}>
+        <span className="tab-icon">{item.icon}</span><small>{item.name==="Запланировано"?"Планы":item.name==="Все задачи"?"Задачи":item.name==="Добавить"?"":item.name}</small>
+      </button>)}
+    </nav>
     {showForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false)}}><form className="modal" onSubmit={addTask}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ДЕЛО</div><h2>Добавить задачу</h2></div><button type="button" className="close-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>Название задачи<input autoFocus required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Например, прочитать 20 страниц"/></label><div className="form-grid"><label>Дата<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Время<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><div className="form-grid"><label>Категория<select value={category} onChange={e=>setCategory(e.target.value)}>{["Личное","Работа","Обучение","Семья","Здоровье","Другое"].map(x=><option key={x}>{x}</option>)}</select></label><label>Приоритет<select value={priority} onChange={e=>setPriority(e.target.value as Task["priority"])}>{["Низкий","Средний","Высокий"].map(x=><option key={x}>{x}</option>)}</select></label></div><button className="primary-btn submit-btn" type="submit"><Plus size={18}/> Сохранить задачу</button></form></div>}
   </div>;
 }
