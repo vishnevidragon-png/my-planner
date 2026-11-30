@@ -457,19 +457,45 @@ footer{color:var(--subtle);padding:32px}
 @media(hover:none){.task-row:hover{transform:none}.delete-btn{opacity:1}}
 
 
-/* Gentle recurring encouragement animation */
-.encouragement {
-  opacity: 0;
-  transform: translateY(12px) scale(.96);
-  filter: blur(3px);
-  transition: opacity 850ms ease, transform 850ms cubic-bezier(.2,.75,.25,1), filter 850ms ease;
-  pointer-events: none;
+/* Elegant typewriter encouragement */
+.typewriter-note {
+  right: 0;
+  bottom: 8px;
+  width: 220px;
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 17px 19px;
+  border-radius: 19px 19px 19px 5px;
+  transform: rotate(-3deg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 94%, #eee9ff), color-mix(in srgb, var(--surface) 88%, #f7e8f5));
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
+  box-shadow: 0 15px 35px #6657e826, 0 3px 9px #29345b0d;
+  color: var(--accent);
+  font: italic 800 21px/1.35 'Manrope', sans-serif;
+  letter-spacing: -.7px;
+  text-align: center;
 }
-.encouragement.is-visible {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  filter: blur(0);
+.typewriter-note > span:first-child {
+  background: linear-gradient(110deg, var(--accent), #b06fc9 58%, #df8eaa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
-@media (prefers-reduced-motion: reduce) {
-  .encouragement { transition: none; }
+.typing-caret {
+  color: var(--accent);
+  font: 500 23px/1 'DM Sans', sans-serif;
+  animation: caretBlink .8s steps(2, start) infinite;
+}
+@keyframes caretBlink { to { visibility: hidden; } }
+@media(max-width:900px) {
+  .typewriter-note { width: 190px; min-height: 74px; font-size: 18px; }
+}
+@media(max-width:650px) {
+  .typewriter-note { width: 150px; min-height: 62px; font-size: 15px; padding: 12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .typing-caret { animation: none; }
 }
