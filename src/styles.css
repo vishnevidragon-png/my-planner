@@ -57,3 +57,23 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes modalPop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(hover:none){.task-row:hover{transform:none}.stat-card:hover{transform:none}.delete-btn{opacity:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Mobile app navigation */
+.mobile-tabbar{display:none}
+@media(max-width:650px){
+  .sidebar{padding-bottom:10px}
+  .sidebar .nav-item{display:none}
+  .main{padding-bottom:105px}
+  .mobile-tabbar{position:fixed;z-index:10;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:68px;padding:7px 8px;display:flex;align-items:center;justify-content:space-around;gap:3px;background:#ffffffed;border:1px solid #eeebf7;border-radius:22px;box-shadow:0 12px 35px #51447724;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:tabbarIn .5s .2s both}
+  .mobile-tab{position:relative;min-width:0;flex:1;height:52px;border:0;background:transparent;color:#aaa5b7;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 9px 'DM Sans';cursor:pointer;transition:color .22s ease,background .22s ease,transform .22s ease}
+  .mobile-tab .tab-icon{height:23px;display:grid;place-items:center;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+  .mobile-tab small{font-size:9px;white-space:nowrap}
+  .mobile-tab.tab-active{color:#7665df;background:#f1eeff}
+  .mobile-tab.tab-active .tab-icon{transform:translateY(-2px) scale(1.08)}
+  .mobile-tab:active{transform:scale(.92)}
+  .mobile-tab.tab-create{flex:0 0 52px;width:52px;height:52px;margin:0 3px;border-radius:17px;background:linear-gradient(145deg,#a697ff,#7665df);color:white;box-shadow:0 7px 16px #8674e64d}
+  .mobile-tab.tab-create .tab-icon{height:auto}
+  .mobile-tab.tab-create small{display:none}
+  .mobile-tab.tab-create:active{transform:scale(.9) rotate(-5deg)}
+}
+@keyframes tabbarIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
