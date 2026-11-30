@@ -75,7 +75,7 @@ export default function App() {
   async function submitAuth(e: FormEvent) {
     e.preventDefault(); setAuthError(""); setAuthMessage("");
     if (authMode === "signup") {
-      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName.trim() } } });
+      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName.trim() }, emailRedirectTo: window.location.origin + "/my-planner/" } });
       if (error) setAuthError(error.message);
       else if (data.session) setAuthMessage("Аккаунт создан. Добро пожаловать!");
       else setAuthMessage("Почти готово! Проверь почту и перейди по ссылке подтверждения регистрации.");
