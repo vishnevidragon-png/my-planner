@@ -77,3 +77,55 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .mobile-tab.tab-create:active{transform:scale(.9) rotate(-5deg)}
 }
 @keyframes tabbarIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+
+/* Native-feeling mobile refinement */
+@media(max-width:650px){
+  .sidebar{
+    position:sticky;top:0;z-index:12;
+    padding-top:max(14px,env(safe-area-inset-top));
+    background:#ffffffed;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  }
+  .brand{padding-bottom:4px}
+  .brand-icon{width:36px;height:36px;border-radius:12px}
+  .topbar{
+    position:sticky;top:0;z-index:8;
+    height:58px;margin:0 -16px;padding:0 16px;
+    background:#f7f7fbeb;backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+  }
+  .welcome{border-radius:19px;margin-top:16px;min-height:150px;padding:20px}
+  .welcome h1{font-size:clamp(21px,6vw,25px);line-height:1.2}
+  .date-line{font-size:10px;line-height:1.5}
+  .stats{gap:7px}
+  .stat-card{border-radius:14px;min-height:105px;padding:12px 10px}
+  .stat-card strong{font-size:22px}
+  .tasks-section{animation:mobilePageIn .34s cubic-bezier(.2,.75,.25,1) both}
+  .task-list{display:flex;flex-direction:column;gap:9px;background:transparent;border:0;overflow:visible}
+  .task-row,.task-row:last-child{
+    min-height:76px;margin:0;padding:14px 12px;
+    border:1px solid #efedf5;border-radius:15px;
+    background:#fff;box-shadow:0 4px 14px #51447708;
+  }
+  .task-row:hover{transform:none}
+  .check-btn{width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#f6f3ff}
+  .is-done .check-btn{background:#eaf8f2}
+  .delete-btn{width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#faf8fc}
+  .task-meta{font-size:9px}
+  .filters button{min-height:38px;padding:8px 14px}
+  .search{height:44px;border-radius:13px}
+  .search input{font-size:13px}
+  .modal-backdrop{align-items:end;padding:0;background:#29243f66}
+  .modal{
+    width:100%;max-height:88dvh;overflow:auto;
+    border-radius:24px 24px 0 0;padding:25px 20px max(24px,env(safe-area-inset-bottom));
+    animation:sheetUp .32s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .modal:before{content:"";display:block;width:38px;height:4px;border-radius:8px;background:#e6e2ed;margin:-12px auto 20px}
+  .modal input,.modal select{height:46px;font-size:14px;border-radius:11px}
+  .submit-btn{height:48px;border-radius:13px;font-size:13px}
+  .mobile-tabbar{bottom:max(10px,env(safe-area-inset-bottom))}
+}
+@keyframes mobilePageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sheetUp{from{opacity:.7;transform:translateY(35px)}to{opacity:1;transform:translateY(0)}}
