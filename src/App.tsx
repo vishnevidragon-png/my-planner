@@ -97,8 +97,12 @@ export default function App() {
         supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle()
       ]);
       if (!activeRequest) return;
-      if (error) setAuthError("Не удалось загрузить задачи: " + error.message);
-      else setTasks((data ?? []).map((t: any) => ({ id: t.id, title: t.title, date: t.task_date, time: String(t.task_time).slice(0,5), category: t.category, priority: t.priority, done: t.done })));
+      if (error) {
+        setTasks([]);
+        setAuthError("Не удалось загрузить задачи из базы: " + error.message);
+      } else {
+        setTasks((data ?? []).map((t: any) => ({ id: t.id, title: t.title, date: t.task_date, time: String(t.task_time).slice(0,5), category: t.category, priority: t.priority, done: t.done })));
+      }
       setProfileName(profile?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Мой профиль");
       setLoadingTasks(false);
     };
@@ -177,8 +181,11 @@ export default function App() {
   async function addTask(e: FormEvent) {
     e.preventDefault(); if (!title.trim() || !user) return;
     const task: Task = { id: crypto.randomUUID(), title: title.trim(), date, time, category, priority, done: false };
-    const { error } = await supabase.from("tasks").insert({ id: task.id, user_id: user.id, title: task.title, task_date: task.date, task_time: task.time, category: task.category, priority: task.priority, done: false });
-    if (error) { setAuthError("Не удалось сохранить задачу: " + error.message); return; }
+    const { data, error } = await supabase.from("tasks").insert({ id: task.id, user_id: user.id, title: task.title, task_date: task.date, task_time: task.time, category: task.category, priority: task.priority, done: false }).select("id").single();
+    if (error || !data?.id) {
+      setAuthError("Задача не подтверждена базой данных: " + (error?.message || "нет подтверждения сохранения"));
+      return;
+    }
     setTasks(prev => [...prev, task]);
     setTitle(""); setShowForm(false);
   }
