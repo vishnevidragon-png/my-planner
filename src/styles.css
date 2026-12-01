@@ -2000,3 +2000,14 @@ button:focus-visible,input:focus-visible,select:focus-visible {
     font-size:10px;
   }
 }
+
+
+/* Kanban completion controls */
+.kanban-card-title-row{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.kanban-card-title-row>b{flex:1;min-width:0}
+.kanban-card-check{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;margin:-5px 0 0 -5px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;touch-action:manipulation;transition:color .16s ease,background .16s ease}
+.kanban-card-check:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.kanban-card-check:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kanban-card.is-complete{opacity:.78}
+.kanban-card.is-complete .kanban-card-check{color:#16a36a}
+.kanban-card.is-complete .kanban-card-title-row>b{text-decoration:line-through;color:var(--muted)}
