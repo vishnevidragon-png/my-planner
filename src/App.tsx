@@ -4,9 +4,10 @@ import { supabase } from "./lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
 type Task = { id: string; title: string; date: string; time: string; category: string; priority: "Низкий" | "Средний" | "Высокий"; done: boolean };
-type BoardCard = { id: string; title: string; description: string; taskId?: string };
+type BoardCard = { id: string; title: string; description: string; taskId?: string; dueDate?: string; dueTime?: string; assigneeId?: string };
 type BoardColumn = { id: string; title: string; cards: BoardCard[] };
-type PlannerBoard = { id: string; title: string; description: string; accent: string; columns: BoardColumn[] };
+type PlannerBoard = { id: string; ownerId: string; title: string; description: string; accent: string; columns: BoardColumn[] };
+type BoardMember = { id: string; board_id: string; user_id: string | null; email: string; status: "pending" | "active" };
 const today = new Date().toLocaleDateString("en-CA");
 const dateLabel = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 const toDateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -49,11 +50,18 @@ export default function App() {
   const [showBoardForm, setShowBoardForm] = useState(false);
   const [boardTitle, setBoardTitle] = useState("");
   const [boardDescription, setBoardDescription] = useState("");
+  const [boardMembers, setBoardMembers] = useState<BoardMember[]>([]);
+  const [showInviteForm, setShowInviteForm] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteBusy, setInviteBusy] = useState(false);
   const [showCardForm, setShowCardForm] = useState(false);
   const [cardColumnId, setCardColumnId] = useState("");
   const [cardTitle, setCardTitle] = useState("");
   const [cardDescription, setCardDescription] = useState("");
   const [cardTaskId, setCardTaskId] = useState("");
+  const [cardDueDate, setCardDueDate] = useState("");
+  const [cardDueTime, setCardDueTime] = useState("12:00");
+  const [cardAssigneeId, setCardAssigneeId] = useState("");
   const [editingCardId, setEditingCardId] = useState("");
   const [draggedCardId, setDraggedCardId] = useState("");
   const [newColumnTitle, setNewColumnTitle] = useState("");
@@ -157,22 +165,36 @@ export default function App() {
   }, [user]);
 
   useEffect(() => {
-    if (!user) { setBoards([]); setSelectedBoardId(""); return; }
+    if (!user) { setBoards([]); setSelectedBoardId(""); setBoardMembers([]); return; }
     let activeRequest = true;
     setBoardsLoading(true);
-    supabase.from("planner_boards").select("id,title,description,accent,columns").eq("user_id", user.id).order("created_at")
-      .then(({ data, error }) => {
-        if (!activeRequest) return;
-        if (error) setAuthError("Не удалось загрузить доски: " + error.message);
-        else {
-          const loaded = (data ?? []).map((b: any) => ({ id:b.id, title:b.title, description:b.description || "", accent:b.accent || "violet", columns:Array.isArray(b.columns) ? b.columns : [] })) as PlannerBoard[];
-          setBoards(loaded);
-          setSelectedBoardId(current => current && loaded.some(b=>b.id===current) ? current : loaded[0]?.id || "");
-        }
-        setBoardsLoading(false);
-      });
+    const loadBoards = async () => {
+      await supabase.rpc("accept_planner_board_invites");
+      const { data, error } = await supabase.from("planner_boards").select("id,user_id,title,description,accent,columns").order("created_at");
+      if (!activeRequest) return;
+      if (error) setAuthError("Не удалось загрузить доски: " + error.message);
+      else {
+        const loaded = (data ?? []).map((b: any) => ({ id:b.id, ownerId:b.user_id, title:b.title, description:b.description || "", accent:b.accent || "violet", columns:Array.isArray(b.columns) ? b.columns : [] })) as PlannerBoard[];
+        setBoards(loaded);
+        setSelectedBoardId(current => current && loaded.some(b=>b.id===current) ? current : loaded[0]?.id || "");
+      }
+      setBoardsLoading(false);
+    };
+    loadBoards();
     return () => { activeRequest = false; };
   }, [user]);
+
+  useEffect(() => {
+    if (!user || !selectedBoardId) { setBoardMembers([]); return; }
+    let activeRequest = true;
+    supabase.from("planner_board_members").select("id,board_id,user_id,email,status").eq("board_id", selectedBoardId).order("created_at")
+      .then(({ data, error }) => {
+        if (!activeRequest) return;
+        if (error) setAuthError("Не удалось загрузить участников доски: " + error.message);
+        else setBoardMembers((data ?? []) as BoardMember[]);
+      });
+    return () => { activeRequest = false; };
+  }, [user, selectedBoardId]);
 
   const now = new Date();
   const currentTime = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
@@ -217,12 +239,13 @@ export default function App() {
   async function persistBoard(board: PlannerBoard) {
     if (!user) return false;
     setBoardBusy(true);
-    const { error } = await supabase.from("planner_boards").upsert({
-      id:board.id, user_id:user.id, title:board.title, description:board.description,
-      accent:board.accent, columns:board.columns, updated_at:new Date().toISOString()
-    });
+    const existing = boards.some(b => b.id === board.id);
+    const payload = { title:board.title, description:board.description, accent:board.accent, columns:board.columns, updated_at:new Date().toISOString() };
+    const result = existing
+      ? await supabase.from("planner_boards").update(payload).eq("id", board.id)
+      : await supabase.from("planner_boards").insert({ id:board.id, user_id:user.id, ...payload });
     setBoardBusy(false);
-    if (error) { setAuthError("Не удалось сохранить доску: " + error.message); return false; }
+    if (result.error) { setAuthError("Не удалось сохранить доску: " + result.error.message); return false; }
     setBoards(prev => prev.some(b=>b.id===board.id) ? prev.map(b=>b.id===board.id?board:b) : [...prev,board]);
     return true;
   }
@@ -230,7 +253,7 @@ export default function App() {
     e.preventDefault();
     if (!boardTitle.trim()) return;
     const board: PlannerBoard = {
-      id:crypto.randomUUID(), title:boardTitle.trim(), description:boardDescription.trim(), accent:"violet",
+      id:crypto.randomUUID(), ownerId:user!.id, title:boardTitle.trim(), description:boardDescription.trim(), accent:"violet",
       columns:[
         {id:crypto.randomUUID(),title:"Идеи",cards:[]},
         {id:crypto.randomUUID(),title:"В работе",cards:[]},
@@ -242,19 +265,37 @@ export default function App() {
     }
   }
   function openNewCard(columnId:string) {
-    setCardColumnId(columnId); setCardTitle(""); setCardDescription(""); setCardTaskId(""); setEditingCardId(""); setShowCardForm(true);
+    setCardColumnId(columnId); setCardTitle(""); setCardDescription(""); setCardTaskId(""); setCardDueDate(""); setCardDueTime("12:00"); setCardAssigneeId(""); setEditingCardId(""); setShowCardForm(true);
   }
   function openEditCard(columnId:string, card:BoardCard) {
     setCardColumnId(columnId); setCardTitle(card.title); setCardDescription(card.description || "");
-    setCardTaskId(card.taskId || ""); setEditingCardId(card.id); setShowCardForm(true);
+    setCardTaskId(card.taskId || ""); setCardDueDate(card.dueDate || ""); setCardDueTime(card.dueTime || "12:00"); setCardAssigneeId(card.assigneeId || ""); setEditingCardId(card.id); setShowCardForm(true);
   }
   async function saveBoardCard(e:FormEvent) {
     e.preventDefault();
     const board=boards.find(b=>b.id===selectedBoardId); if(!board || !cardTitle.trim()) return;
-    const card:BoardCard={id:editingCardId || crypto.randomUUID(),title:cardTitle.trim(),description:cardDescription.trim(),...(cardTaskId?{taskId:cardTaskId}:{})};
+    const card:BoardCard={id:editingCardId || crypto.randomUUID(),title:cardTitle.trim(),description:cardDescription.trim(),...(cardTaskId?{taskId:cardTaskId}:{}),...(cardDueDate?{dueDate:cardDueDate,dueTime:cardDueTime}:{}),...(cardAssigneeId?{assigneeId:cardAssigneeId}:{})};
     const updated={...board,columns:board.columns.map(col=>col.id===cardColumnId?{...col,cards:editingCardId?col.cards.map(c=>c.id===editingCardId?card:c):[...col.cards,card]}:col)};
     if(await persistBoard(updated)) setShowCardForm(false);
   }
+  async function inviteBoardMember(e:FormEvent) {
+    e.preventDefault();
+    if (!selectedBoardId || !inviteEmail.trim()) return;
+    setInviteBusy(true);
+    const { data, error } = await supabase.rpc("invite_planner_board_member", { p_board_id:selectedBoardId, p_email:inviteEmail.trim() });
+    setInviteBusy(false);
+    if (error) { setAuthError("Не удалось пригласить участника: " + error.message); return; }
+    setInviteEmail(""); setShowInviteForm(false);
+    setAuthMessage(data === "pending" ? "Адрес добавлен. Доступ активируется после регистрации с этой почтой." : "Участник добавлен на доску.");
+    const { data: members } = await supabase.from("planner_board_members").select("id,board_id,user_id,email,status").eq("board_id", selectedBoardId).order("created_at");
+    setBoardMembers((members ?? []) as BoardMember[]);
+  }
+  async function removeBoardMember(memberId:string) {
+    const { error } = await supabase.rpc("remove_planner_board_member", { p_member_id:memberId });
+    if (error) { setAuthError("Не удалось удалить участника: " + error.message); return; }
+    setBoardMembers(prev => prev.filter(m => m.id !== memberId));
+  }
+
   async function renameBoardColumn(columnId:string) {
     const board=boards.find(b=>b.id===selectedBoardId);const column=board?.columns.find(c=>c.id===columnId);if(!board||!column)return;
     const next=window.prompt("Название колонки",column.title);if(!next?.trim())return;
@@ -393,10 +434,10 @@ export default function App() {
         <div className="section-heading"><div><div className="eyebrow">ПРОЕКТЫ И ИДЕИ В ОДНОМ МЕСТЕ</div><h2>Мои доски</h2></div><button className="primary-btn" onClick={()=>setShowBoardForm(true)}><FolderPlus size={17}/> Создать доску</button></div>
         {boardsLoading ? <div className="empty"><b>Загружаем доски…</b></div> : boards.length===0 ? <div className="boards-empty"><div className="boards-empty-icon"><Columns3 size={25}/></div><h3>Создай первую доску</h3><p>Разложи проекты по этапам, собирай идеи и связывай карточки с задачами планнера.</p><button className="primary-btn" onClick={()=>setShowBoardForm(true)}><Plus size={17}/> Новая доска</button></div> : <>
           <div className="board-switcher">{boards.map(board=><button key={board.id} className={selectedBoardId===board.id?"board-chip active":"board-chip"} onClick={()=>setSelectedBoardId(board.id)}><span className="board-chip-dot"/>{board.title}</button>)}</div>
-          {(()=>{const board=boards.find(b=>b.id===selectedBoardId);if(!board)return null;return <div className="board-workspace"><div className="board-heading"><div><div className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div><h3>{board.title}</h3>{board.description&&<p>{board.description}</p>}</div><button className="board-delete-btn" onClick={()=>deleteBoard(board.id)} title="Удалить доску"><Trash2 size={16}/></button></div>
+          {(()=>{const board=boards.find(b=>b.id===selectedBoardId);if(!board)return null;return <div className="board-workspace"><div className="board-heading"><div><div className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div><h3>{board.title}</h3>{board.description&&<p>{board.description}</p>}<div className="board-members-strip"><span className="board-member-pill owner">{profileName || user?.email || "Владелец"}</span>{boardMembers.map(member=><span className={`board-member-pill ${member.status==="pending"?"pending":""}`} key={member.id} title={member.email}>{member.email}{member.status==="pending"?" · ожидает входа":""}{board.ownerId===user?.id&&<button type="button" onClick={()=>removeBoardMember(member.id)} aria-label={`Удалить ${member.email}`}>×</button>}</span>)}</div></div><div className="board-heading-actions"><button className="board-invite-btn" onClick={()=>setShowInviteForm(true)}><Mail size={15}/> Пригласить</button>{board.ownerId===user?.id&&<button className="board-delete-btn" onClick={()=>deleteBoard(board.id)} title="Удалить доску"><Trash2 size={16}/></button>}</div></div>
             <div className="kanban-scroll"><div className="kanban-board">{board.columns.map(column=><div className="kanban-column" key={column.id} onDragOver={e=>e.preventDefault()} onDrop={()=>moveBoardCard(column.id)}>
               <div className="kanban-column-head"><div><b>{column.title}</b><span>{column.cards.length}</span></div><div className="kanban-column-actions"><button onClick={()=>renameBoardColumn(column.id)} title="Переименовать колонку"><Pencil size={13}/></button><button onClick={()=>deleteBoardColumn(column.id)} title="Удалить колонку"><Trash2 size={13}/></button><button onClick={()=>openNewCard(column.id)} aria-label="Добавить карточку"><Plus size={17}/></button></div></div>
-              <div className="kanban-cards">{column.cards.map(card=>{const linked=tasks.find(t=>t.id===card.taskId);return <article className="kanban-card" key={card.id} draggable onDragStart={()=>setDraggedCardId(card.id)} onDragEnd={()=>setDraggedCardId("")} onClick={()=>openEditCard(column.id,card)}><div className="kanban-card-top"><GripVertical size={14}/>{linked&&<span className="linked-task-label"><Link2 size={11}/> Задача</span>}</div><b>{card.title}</b>{card.description&&<p>{card.description}</p>}{linked&&<div className="kanban-linked-task"><span>{linked.title}</span><small>{new Date(linked.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})} · {linked.time}</small></div>}</article>;})}</div>
+              <div className="kanban-cards">{column.cards.map(card=>{const linked=tasks.find(t=>t.id===card.taskId);return <article className="kanban-card" key={card.id} draggable onDragStart={()=>setDraggedCardId(card.id)} onDragEnd={()=>setDraggedCardId("")} onClick={()=>openEditCard(column.id,card)}><div className="kanban-card-top"><GripVertical size={14}/>{linked&&<span className="linked-task-label"><Link2 size={11}/> Задача</span>}</div><b>{card.title}</b>{card.description&&<p>{card.description}</p>}{card.dueDate&&<div className="kanban-card-due"><CalendarDays size={12}/><span>{new Date(card.dueDate+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})} · {card.dueTime || "12:00"}</span></div>}{card.assigneeId&&<div className="kanban-card-assignee"><UserRound size={12}/><span>{boardMembers.find(m=>m.user_id===card.assigneeId)?.email || (card.assigneeId===board.ownerId?(profileName || user?.email):"Участник")}</span></div>}{linked&&<div className="kanban-linked-task"><span>{linked.title}</span><small>{new Date(linked.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})} · {linked.time}</small></div>}</article>;})}</div>
               <button className="kanban-add-card" onClick={()=>openNewCard(column.id)}><Plus size={15}/> Добавить карточку</button>
             </div>)}
             <form className="kanban-add-column" onSubmit={e=>{e.preventDefault();addBoardColumn();}}><input value={newColumnTitle} onChange={e=>setNewColumnTitle(e.target.value)} placeholder="Название новой колонки"/><button type="submit" disabled={!newColumnTitle.trim()||boardBusy}><Plus size={16}/> Добавить</button></form>
@@ -412,7 +453,8 @@ export default function App() {
     </main>
     <nav className="mobile-tabbar" aria-label="Основная навигация">{[{name:"Сегодня",icon:<LayoutDashboard size={20}/>},{name:"Все задачи",icon:<ListTodo size={20}/>},{name:"Добавить",icon:<Plus size={22}/>},{name:"Календарь",icon:<CalendarRange size={20}/>},{name:"Пропущенные",icon:<AlarmClock size={20}/>}].map(item=><button key={item.name} className={`mobile-tab ${active===item.name?"tab-active":""} ${item.name==="Добавить"?"tab-create":""}`} onClick={()=>item.name==="Добавить"?setShowForm(true):setActive(item.name)} aria-label={item.name}><span className="tab-icon">{item.icon}</span><small>{item.name==="Календарь"?"Календарь":item.name==="Все задачи"?"Задачи":item.name==="Добавить"?"":item.name==="Пропущенные"?"Пропущено":item.name}</small></button>)}</nav>
     {showBoardForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowBoardForm(false)}}><form className="modal" onSubmit={createBoard}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ПРОСТРАНСТВО</div><h2>Создать доску</h2></div><button type="button" className="close-btn" onClick={()=>setShowBoardForm(false)}><X/></button></div><label>Название доски<input autoFocus required value={boardTitle} onChange={e=>setBoardTitle(e.target.value)} placeholder="Например, Мой проект"/></label><label>Описание<input value={boardDescription} onChange={e=>setBoardDescription(e.target.value)} placeholder="Для чего эта доска?"/></label><p className="board-modal-note">Добавим три стартовые колонки: «Идеи», «В работе» и «Готово». Их можно будет дополнять.</p><button className="primary-btn submit-btn" type="submit" disabled={boardBusy}><Plus size={18}/> Создать доску</button></form></div>}
-    {showCardForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCardForm(false)}}><form className="modal" onSubmit={saveBoardCard}><div className="modal-head"><div><div className="eyebrow">КАРТОЧКА ДОСКИ</div><h2>{editingCardId?"Изменить карточку":"Новая карточка"}</h2></div><button type="button" className="close-btn" onClick={()=>setShowCardForm(false)}><X/></button></div><label>Название<input autoFocus required value={cardTitle} onChange={e=>setCardTitle(e.target.value)} placeholder="Что нужно сделать?"/></label><label>Описание<textarea value={cardDescription} onChange={e=>setCardDescription(e.target.value)} placeholder="Подробности, заметки, ссылки…" rows={3}/></label><label>Связать с задачей планнера<select value={cardTaskId} onChange={e=>setCardTaskId(e.target.value)}><option value="">Без привязки</option>{tasks.map(task=><option key={task.id} value={task.id}>{task.title} · {new Date(task.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</option>)}</select></label><p className="board-modal-note">Связанная задача остаётся в общем списке и календаре. Карточка показывает её срок и не создаёт дубликат.</p><div className="board-modal-actions">{editingCardId&&<button type="button" className="board-card-delete" onClick={deleteBoardCard}>Удалить карточку</button>}<button className="primary-btn submit-btn" type="submit" disabled={boardBusy}><Pencil size={17}/> Сохранить карточку</button></div></form></div>}
+    {showInviteForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowInviteForm(false)}}><form className="modal" onSubmit={inviteBoardMember}><div className="modal-head"><div><div className="eyebrow">СОВМЕСТНАЯ РАБОТА</div><h2>Пригласить участника</h2></div><button type="button" className="close-btn" onClick={()=>setShowInviteForm(false)}><X/></button></div><label>Email участника<input autoFocus required type="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="name@example.com"/></label><p className="board-modal-note">Если аккаунт уже зарегистрирован — участник сразу получит доступ. Если нет, приглашение будет ждать регистрации с этим email.</p><button className="primary-btn submit-btn" type="submit" disabled={inviteBusy || !inviteEmail.trim()}><Mail size={17}/>{inviteBusy?"Добавляем…":"Добавить на доску"}</button></form></div>}
+    {showCardForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCardForm(false)}}><form className="modal" onSubmit={saveBoardCard}><div className="modal-head"><div><div className="eyebrow">КАРТОЧКА ДОСКИ</div><h2>{editingCardId?"Изменить карточку":"Новая карточка"}</h2></div><button type="button" className="close-btn" onClick={()=>setShowCardForm(false)}><X/></button></div><label>Название<input autoFocus required value={cardTitle} onChange={e=>setCardTitle(e.target.value)} placeholder="Что нужно сделать?"/></label><label>Описание<textarea value={cardDescription} onChange={e=>setCardDescription(e.target.value)} placeholder="Подробности, заметки, ссылки…" rows={3}/></label><div className="form-grid"><label>Срок выполнения<input type="date" value={cardDueDate} onChange={e=>setCardDueDate(e.target.value)}/></label><label>Время<input type="time" value={cardDueTime} onChange={e=>setCardDueTime(e.target.value)} disabled={!cardDueDate}/></label></div><label>Ответственный<select value={cardAssigneeId} onChange={e=>setCardAssigneeId(e.target.value)}><option value="">Не назначен</option><option value={board.ownerId}>{profileName || user?.email || "Владелец доски"}</option>{boardMembers.filter(m=>m.status==="active"&&m.user_id).map(member=><option key={member.id} value={member.user_id!}>{member.email}</option>)}</select></label><label>Связать с задачей планнера<select value={cardTaskId} onChange={e=>setCardTaskId(e.target.value)}><option value="">Без привязки</option>{tasks.map(task=><option key={task.id} value={task.id}>{task.title} · {new Date(task.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</option>)}</select></label><p className="board-modal-note">Срок карточки и срок связанной задачи хранятся отдельно. Личные задачи других участников не открываются.</p><div className="board-modal-actions">{editingCardId&&<button type="button" className="board-card-delete" onClick={deleteBoardCard}>Удалить карточку</button>}<button className="primary-btn submit-btn" type="submit" disabled={boardBusy}><Pencil size={17}/> Сохранить карточку</button></div></form></div>}
     {showForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false)}}><form className="modal" onSubmit={addTask}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ДЕЛО</div><h2>Добавить задачу</h2></div><button type="button" className="close-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>Название задачи<input autoFocus required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Например, прочитать 20 страниц"/></label><div className="form-grid"><label>Дата<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Время<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><div className="form-grid"><label>Категория<select value={category} onChange={e=>setCategory(e.target.value)}>{["Личное","Работа","Обучение","Семья","Здоровье","Другое"].map(x=><option key={x}>{x}</option>)}</select></label><label>Приоритет<select value={priority} onChange={e=>setPriority(e.target.value as Task["priority"])}>{["Низкий","Средний","Высокий"].map(x=><option key={x}>{x}</option>)}</select></label></div><button className="primary-btn submit-btn" type="submit"><Plus size={18}/> Сохранить задачу</button></form></div>}
   </div>;
 }
