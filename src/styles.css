@@ -654,3 +654,81 @@ body,.app-shell,.main{background:var(--page);color:var(--text)}
 .task-row.is-missed { border-color: color-mix(in srgb, #b66b56 35%, var(--border)); }
 .missed-label { display:inline-flex; align-items:center; border-radius:7px; padding:5px 9px; background:color-mix(in srgb,#b66b56 13%,var(--surface)); color:#a65d49; font-size:10px; font-weight:700; }
 :root[data-theme="dark"] .missed-label { background:#493128; color:#e0a18b; }
+
+
+/* My Planner calendar — Ivory & Champagne */
+.calendar-section{margin-top:30px;animation:fadeUp .35s ease both}
+.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:22px 0 15px;flex-wrap:wrap}
+.calendar-month-title{display:flex;align-items:center;gap:13px;text-transform:capitalize;font-size:18px;color:var(--text)}
+.calendar-arrow,.calendar-today,.calendar-modes button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;min-height:36px;padding:0 11px;cursor:pointer}
+.calendar-arrow{width:36px;padding:0;display:grid;place-items:center}
+.calendar-today{font-size:12px;color:var(--accent);font-weight:700;margin-left:5px}
+.calendar-modes{display:flex;gap:4px;background:var(--surface-soft);padding:4px;border-radius:12px}
+.calendar-modes button{border:0;background:transparent;font-size:12px;padding:0 14px}
+.calendar-modes button.mode-active{background:var(--surface);color:var(--accent);box-shadow:0 2px 8px #51412b12;font-weight:700}
+.month-calendar,.week-calendar,.day-calendar{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+.weekday-row,.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.weekday-row span{text-align:center;padding:10px 4px;color:var(--muted);font-size:11px;font-weight:700}
+.month-cell{min-width:0;min-height:108px;border:1px solid var(--border);border-right:0;border-bottom:0;background:transparent;color:var(--text);padding:9px 7px;text-align:left;cursor:pointer;transition:background .2s,border-color .2s}
+.month-cell:nth-child(7n){border-right:1px solid var(--border)}
+.month-cell:nth-last-child(-n+7){border-bottom:1px solid var(--border)}
+.month-cell:hover{background:var(--surface-soft)}
+.month-cell.outside-month{opacity:.38}
+.month-day-number{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;font-size:12px;font-weight:700}
+.month-cell.is-today .month-day-number{background:var(--accent-soft);color:var(--accent)}
+.month-cell.is-selected{background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface));outline:1px solid var(--accent);outline-offset:-1px}
+.month-events{display:grid;gap:4px;margin-top:5px}
+.month-event{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:1.5;padding:2px 5px;border-radius:5px;background:var(--accent-soft);color:var(--accent)}
+.month-event i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin:0 4px 1px 0}
+.month-event.event-done{text-decoration:line-through;opacity:.55}
+.month-events small{font-size:9px;color:var(--muted);padding-left:4px}
+.week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.week-day{display:grid;justify-items:center;gap:6px;padding:13px 5px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:13px;cursor:pointer}
+.week-day small,.day-heading small{font-size:10px;color:var(--muted);text-transform:uppercase}
+.week-day b{font-size:20px}
+.week-day span{font-size:10px;color:var(--muted)}
+.week-day.is-today b,.week-day.is-selected b{color:var(--accent)}
+.week-day.is-selected{border-color:var(--accent);background:var(--accent-soft)}
+.selected-day-panel{margin-top:22px}
+.selected-day-panel h3,.day-heading h3{font-size:18px;text-transform:capitalize;margin:0 0 13px}
+.calendar-task{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:11px;margin:7px 0;background:var(--surface-soft);font-size:13px}
+.calendar-task time,.calendar-task>b{color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
+.calendar-task span{flex:1;font-weight:650}
+.calendar-task small{color:var(--muted)}
+.calendar-task button{border:0;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:7px 10px;font-size:11px;cursor:pointer}
+.calendar-task.event-done span{text-decoration:line-through;opacity:.55}
+.calendar-empty{color:var(--muted);font-size:13px;padding:12px 0}
+.calendar-add-inline{display:inline-flex;align-items:center;gap:7px;margin-top:10px;border:0;background:transparent;color:var(--accent);font-weight:700;cursor:pointer;padding:9px 0}
+.day-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.day-heading input{background:var(--surface-soft);border:1px solid var(--border);border-radius:9px;padding:8px;color:var(--text)}
+.hour-row{display:grid;grid-template-columns:62px 1fr;min-height:54px;border-top:1px solid var(--border);padding:7px 0}
+.hour-row>time{font-size:11px;color:var(--muted);padding-top:7px;font-variant-numeric:tabular-nums}
+.hour-row>div{min-width:0}
+.google-calendar-info{display:flex;align-items:center;gap:13px;margin-top:17px;padding:16px 18px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(110deg,var(--surface),var(--surface-soft))}
+.google-calendar-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#fff;color:#4285f4;font-size:22px;font-weight:800;box-shadow:0 3px 12px #0000000c}
+.google-calendar-info>div:nth-child(2){flex:1}
+.google-calendar-info b{font-size:13px}
+.google-calendar-info p{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.5}
+.google-calendar-info>span{font-size:10px;color:var(--accent);font-weight:800;background:var(--accent-soft);border-radius:20px;padding:6px 9px}
+@media(max-width:650px){
+ .calendar-section{margin-top:22px}
+ .calendar-toolbar{align-items:flex-start;margin:16px 0 12px}
+ .calendar-month-title{gap:7px;font-size:14px}
+ .calendar-modes{width:100%;justify-content:space-between}
+ .calendar-modes button{flex:1;padding:0 8px}
+ .month-calendar,.week-calendar,.day-calendar{padding:8px;border-radius:15px}
+ .month-cell{min-height:74px;padding:5px 3px}
+ .month-day-number{width:23px;height:23px;font-size:10px}
+ .month-event{font-size:8px;padding:2px 3px}
+ .month-events{gap:2px}
+ .weekday-row span{font-size:9px;padding:8px 2px}
+ .week-days{gap:4px}
+ .week-day{padding:10px 2px;gap:5px}
+ .week-day b{font-size:16px}
+ .week-day span{font-size:8px}
+ .calendar-task{gap:7px;padding:10px 8px;font-size:11px;flex-wrap:wrap}
+ .calendar-task small{display:none}
+ .calendar-task button{padding:6px 8px}
+ .google-calendar-info{padding:12px;gap:9px}
+ .google-calendar-info p{font-size:10px}
+}
