@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarDays, CalendarCheck2, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X, LogOut, Mail, Lock, UserRound, Sun, Moon, AlarmClock, ChevronLeft, ChevronRight, CalendarRange, Columns3, FolderPlus, GripVertical, Link2, Pencil, MoreHorizontal } from "lucide-react";
+import { CalendarDays, CalendarCheck2, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X, LogOut, Mail, Lock, UserRound, Sun, Moon, AlarmClock, Bell, Settings, Smartphone, BellRing, Check, ChevronLeft, ChevronRight, CalendarRange, Columns3, FolderPlus, GripVertical, Link2, Pencil, MoreHorizontal } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
@@ -8,6 +8,8 @@ type BoardCard = { id: string; title: string; description: string; taskId?: stri
 type BoardColumn = { id: string; title: string; cards: BoardCard[] };
 type PlannerBoard = { id: string; ownerId: string; title: string; description: string; accent: string; columns: BoardColumn[] };
 type BoardMember = { id: string; board_id: string; user_id: string | null; email: string; status: "pending" | "active" };
+type NotificationPreferences = { in_app_enabled: boolean; email_enabled: boolean; push_enabled: boolean; google_calendar_enabled: boolean; default_reminder_minutes: number };
+type PlannerNotification = { id: string; title: string; body: string; notification_type: "reminder" | "overdue" | "system"; source_type: "task" | "board_card" | null; due_at: string | null; read_at: string | null; created_at: string };
 const today = new Date().toLocaleDateString("en-CA");
 const dateLabel = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 const toDateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -67,6 +69,11 @@ export default function App() {
   const [editingCardId, setEditingCardId] = useState("");
   const [draggedCardId, setDraggedCardId] = useState("");
   const [newColumnTitle, setNewColumnTitle] = useState("");
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({ in_app_enabled:true, email_enabled:false, push_enabled:false, google_calendar_enabled:true, default_reminder_minutes:60 });
+  const [notifications, setNotifications] = useState<PlannerNotification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationSaving, setNotificationSaving] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState("");
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -229,6 +236,26 @@ export default function App() {
     return () => { activeRequest = false; };
   }, [user, selectedBoardId]);
 
+  useEffect(() => {
+    if (!user) { setNotifications([]); return; }
+    let activeRequest = true;
+    setNotificationsLoading(true);
+    (async () => {
+      const [prefsResult, inboxResult] = await Promise.all([
+        supabase.from("user_notification_preferences").select("in_app_enabled,email_enabled,push_enabled,google_calendar_enabled,default_reminder_minutes").eq("user_id", user.id).maybeSingle(),
+        supabase.from("user_notifications").select("id,title,body,notification_type,source_type,due_at,read_at,created_at").eq("user_id", user.id).order("created_at", {ascending:false}).limit(100)
+      ]);
+      if (!activeRequest) return;
+      if (prefsResult.error) setAuthError("Не удалось загрузить настройки уведомлений: " + prefsResult.error.message);
+      else if (prefsResult.data) setNotificationPrefs(prefsResult.data as NotificationPreferences);
+      if (inboxResult.error) setAuthError("Не удалось загрузить уведомления: " + inboxResult.error.message);
+      else setNotifications((inboxResult.data ?? []) as PlannerNotification[]);
+      setNotificationsLoading(false);
+    })();
+    return () => { activeRequest = false; };
+  }, [user]);
+
+  const unreadNotifications = notifications.filter(n => !n.read_at).length;
   const activeBoard = boards.find(b => b.id === selectedBoardId);
   const now = new Date();
   const currentTime = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
@@ -250,6 +277,28 @@ export default function App() {
   const done = tasks.filter(t => t.done).length;
   const todayTasks = tasks.filter(t => t.date === today);
   const progress = todayTasks.length ? Math.round(todayTasks.filter(t => t.done).length / todayTasks.length * 100) : 0;
+
+  async function saveNotificationPreferences() {
+    if (!user) return;
+    setNotificationSaving(true); setNotificationMessage("");
+    const { error } = await supabase.from("user_notification_preferences").upsert({ user_id:user.id, ...notificationPrefs, updated_at:new Date().toISOString() });
+    setNotificationSaving(false);
+    if (error) { setNotificationMessage("Не удалось сохранить настройки: " + error.message); return; }
+    setNotificationMessage("Настройки уведомлений сохранены.");
+  }
+  async function markNotificationRead(id:string) {
+    if (!user) return;
+    const { error } = await supabase.from("user_notifications").update({ read_at:new Date().toISOString() }).eq("id",id).eq("user_id",user.id);
+    if (error) { setNotificationMessage("Не удалось отметить уведомление: " + error.message); return; }
+    setNotifications(prev=>prev.map(n=>n.id===id?{...n,read_at:new Date().toISOString()}:n));
+  }
+  async function markAllNotificationsRead() {
+    if (!user || unreadNotifications===0) return;
+    const stamp=new Date().toISOString();
+    const { error } = await supabase.from("user_notifications").update({ read_at:stamp }).eq("user_id",user.id).is("read_at",null);
+    if (error) { setNotificationMessage("Не удалось обновить уведомления: " + error.message); return; }
+    setNotifications(prev=>prev.map(n=>({...n,read_at:n.read_at||stamp})));
+  }
 
   async function submitAuth(e: FormEvent) {
     e.preventDefault(); setAuthError(""); setAuthMessage("");
@@ -476,7 +525,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><div className="brand-icon"><CalendarCheck2 size={21}/></div><div><b>мой планнер</b><small>твой личный помощник</small></div></div>
       <div className="nav-caption">МЕНЮ</div>
-      {[{name:"Сегодня",icon:<LayoutDashboard size={18}/>},{name:"Все задачи",icon:<ListTodo size={18}/>},{name:"Запланировано",icon:<CalendarDays size={18}/>},{name:"Календарь",icon:<CalendarRange size={18}/>},{name:"Доски",icon:<Columns3 size={18}/>},{name:"Пропущенные",icon:<AlarmClock size={18}/>}].map(item=><button key={item.name} className={`nav-item ${active===item.name?"selected":""}`} onClick={()=>setActive(item.name)}>{item.icon}{item.name}{item.name==="Сегодня"&&<span className="nav-count">{todayTasks.length}</span>}{item.name==="Пропущенные"&&<span className="nav-count">{missedTasks.length}</span>}</button>)}
+      {[{name:"Сегодня",icon:<LayoutDashboard size={18}/>},{name:"Все задачи",icon:<ListTodo size={18}/>},{name:"Запланировано",icon:<CalendarDays size={18}/>},{name:"Календарь",icon:<CalendarRange size={18}/>},{name:"Доски",icon:<Columns3 size={18}/>},{name:"Пропущенные",icon:<AlarmClock size={18}/>},{name:"Уведомления",icon:<Bell size={18}/>},{name:"Настройки",icon:<Settings size={18}/>}].map(item=><button key={item.name} className={`nav-item ${active===item.name?"selected":""}`} onClick={()=>setActive(item.name)}>{item.icon}{item.name}{item.name==="Сегодня"&&<span className="nav-count">{todayTasks.length}</span>}{item.name==="Пропущенные"&&<span className="nav-count">{missedTasks.length}</span>}{item.name==="Уведомления"&&unreadNotifications>0&&<span className="nav-count">{unreadNotifications}</span>}</button>)}
       <div className="sidebar-bottom"><div className="mini-card"><div className="mini-icon"><Sparkles size={17}/></div><b>Маленькие шаги — большие результаты</b><p>Планируй в своём ритме и отмечай каждый успех.</p></div><div className="profile"><div className="avatar">{(profileName[0]||"П").toUpperCase()}</div><div className="profile-details"><b>{profileName}</b><small>{user.email}</small></div><button className="logout-btn" onClick={logout} title="Выйти из аккаунта" aria-label="Выйти из аккаунта"><LogOut size={17}/></button></div></div>
     </aside>
     <main className="main">
@@ -484,7 +533,22 @@ export default function App() {
       {authError && <div className="inline-error">{authError}<button onClick={()=>setAuthError("")}>×</button></div>}
       <section className="welcome"><div><div className="eyebrow">ТВОЙ ПЛАН НА ДЕНЬ</div><h1>Привет, {profileName.split(" ")[0]}!<br/>Всё начинается с шага <span>✦</span></h1><p className="date-line">Начинай каждый свой день с планирования</p><p className="date-line">{dateLabel.charAt(0).toUpperCase()+dateLabel.slice(1)} · Сделай сегодня немного для себя</p><div className="art-note encouragement typewriter-note" aria-live="polite"><span>{encouragementText}</span><span className="typing-caret" aria-hidden="true">|</span></div></div></section>
       <section className="stats"><div className="stat-card lavender"><div className="stat-top"><span>Задач сегодня</span><CalendarDays size={19}/></div><strong>{todayTasks.length}</strong><small>Запланировано на сегодня</small></div><div className="stat-card mint"><div className="stat-top"><span>Выполнено</span><CheckCircle2 size={19}/></div><strong>{done}</strong><small>Всего завершённых задач</small></div><div className="stat-card peach"><div className="stat-top"><span>Прогресс дня</span><Target size={19}/></div><strong>{progress}%</strong><div className="progress-track"><div style={{width:`${progress}%`}}/></div></div></section>
-      {active === "Доски" ? <section className="boards-section">
+      {active === "Уведомления" ? <section className="notifications-section">
+        <div className="section-heading"><div><div className="eyebrow">ВАЖНОЕ НЕ ПОТЕРЯЕТСЯ</div><h2>Уведомления</h2></div>{unreadNotifications>0&&<button className="text-btn" onClick={markAllNotificationsRead}>Прочитать все</button>}</div>
+        {notificationsLoading ? <div className="empty"><b>Загружаем уведомления…</b></div> : notifications.length===0 ? <div className="notification-empty"><div className="notification-empty-icon"><BellRing size={25}/></div><h3>Пока уведомлений нет</h3><p>Здесь будут появляться напоминания о приближающихся сроках и важные события в Планнере.</p></div> : <div className="notification-list">{notifications.map(item=><article className={`notification-item ${item.read_at?"is-read":""}`} key={item.id}><div className="notification-item-icon">{item.notification_type==="overdue"?<AlarmClock size={18}/>:<Bell size={18}/>}</div><div className="notification-item-content"><div className="notification-item-top"><b>{item.title}</b><time>{new Date(item.created_at).toLocaleString("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</time></div><p>{item.body}</p>{item.due_at&&<small>Срок: {new Date(item.due_at).toLocaleString("ru-RU",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</small>}</div>{!item.read_at&&<button className="notification-read-btn" onClick={()=>markNotificationRead(item.id)} title="Отметить прочитанным"><Check size={17}/></button>}</article>)}</div>}
+      </section> : active === "Настройки" ? <section className="notification-settings-section">
+        <div className="section-heading"><div><div className="eyebrow">ПОД ТВОЙ РИТМ</div><h2>Настройки уведомлений</h2></div></div>
+        <div className="settings-intro"><div className="settings-intro-icon"><BellRing size={20}/></div><div><b>Напоминания о важных сроках</b><p>Выбери, как Планнеру напоминать о задачах. Настройки сохраняются в твоём аккаунте.</p></div></div>
+        <div className="notification-settings-card"><h3>Каналы уведомлений</h3>
+          <label className="notification-setting-row"><span className="notification-setting-icon"><Bell size={18}/></span><span className="notification-setting-copy"><b>Внутри Планнера</b><small>Центр уведомлений в приложении</small></span><input type="checkbox" checked={notificationPrefs.in_app_enabled} onChange={e=>setNotificationPrefs(p=>({...p,in_app_enabled:e.target.checked}))}/></label>
+          <label className="notification-setting-row"><span className="notification-setting-icon"><Mail size={18}/></span><span className="notification-setting-copy"><b>На электронную почту</b><small>Письма о приближающихся сроках · подключим на следующем этапе</small></span><input type="checkbox" checked={notificationPrefs.email_enabled} onChange={e=>setNotificationPrefs(p=>({...p,email_enabled:e.target.checked}))}/></label>
+          <label className="notification-setting-row"><span className="notification-setting-icon"><Smartphone size={18}/></span><span className="notification-setting-copy"><b>Push на устройство</b><small>Уведомления даже когда Планнер закрыт · подключим позже</small></span><input type="checkbox" checked={notificationPrefs.push_enabled} onChange={e=>setNotificationPrefs(p=>({...p,push_enabled:e.target.checked}))}/></label>
+          <label className="notification-setting-row"><span className="notification-setting-icon"><CalendarCheck2 size={18}/></span><span className="notification-setting-copy"><b>Google Calendar</b><small>Напоминания в событиях календаря</small></span><input type="checkbox" checked={notificationPrefs.google_calendar_enabled} onChange={e=>setNotificationPrefs(p=>({...p,google_calendar_enabled:e.target.checked}))}/></label>
+        </div>
+        <div className="notification-settings-card"><h3>Когда напоминать</h3><p className="settings-card-description">Интервал по умолчанию для новых задач и карточек с дедлайном.</p><div className="reminder-choice-grid">{[{value:0,label:"В момент срока"},{value:15,label:"За 15 минут"},{value:30,label:"За 30 минут"},{value:60,label:"За 1 час"},{value:180,label:"За 3 часа"},{value:1440,label:"За 1 день"},{value:4320,label:"За 3 дня"}].map(option=><button type="button" key={option.value} className={notificationPrefs.default_reminder_minutes===option.value?"reminder-choice selected": "reminder-choice"} onClick={()=>setNotificationPrefs(p=>({...p,default_reminder_minutes:option.value}))}>{option.label}</button>)}</div></div>
+        <div className="notification-settings-footer"><span>{notificationMessage || "Изменения вступят в силу после сохранения."}</span><button className="primary-btn" disabled={notificationSaving} onClick={saveNotificationPreferences}>{notificationSaving?"Сохраняем…":"Сохранить настройки"}</button></div>
+        <p className="notification-settings-note">Пока это настройки каналов и интервала. Автоматическая отправка напоминаний будет включена после настройки серверного расписания — сайт не должен быть открыт, чтобы напоминание сработало.</p>
+      </section> : active === "Доски" ? <section className="boards-section">
         <div className="section-heading"><div><div className="eyebrow">ПРОЕКТЫ И ИДЕИ В ОДНОМ МЕСТЕ</div><h2>Мои доски</h2></div><button className="primary-btn" onClick={()=>setShowBoardForm(true)}><FolderPlus size={17}/> Создать доску</button></div>
         {boardsLoading ? <div className="empty"><b>Загружаем доски…</b></div> : boards.length===0 ? <div className="boards-empty"><div className="boards-empty-icon"><Columns3 size={25}/></div><h3>Создай первую доску</h3><p>Разложи проекты по этапам, собирай идеи и связывай карточки с задачами планнера.</p><button className="primary-btn" onClick={()=>setShowBoardForm(true)}><Plus size={17}/> Новая доска</button></div> : <>
           <div className="board-switcher">{boards.map(board=><button key={board.id} className={selectedBoardId===board.id?"board-chip active":"board-chip"} onClick={()=>setSelectedBoardId(board.id)}><span className="board-chip-dot"/>{board.title}</button>)}</div>
@@ -505,7 +569,7 @@ export default function App() {
       </section>}
       <footer>С любовью к твоему времени <span>✦</span> Мой Планнер</footer>
     </main>
-    {showMobileMore&&<><button className="mobile-more-backdrop" aria-label="Закрыть меню" onClick={()=>setShowMobileMore(false)}/><div className="mobile-more-menu"><div className="mobile-more-title">Разделы и настройки</div><button onClick={()=>{setActive("Запланировано");setShowMobileMore(false);}}><CalendarDays size={17}/> Запланировано</button><button onClick={()=>{setActive("Пропущенные");setShowMobileMore(false);}}><AlarmClock size={17}/> Пропущенные <span>{missedTasks.length}</span></button><button onClick={()=>{setTheme(theme==="light"?"dark":"light");setShowMobileMore(false);}}>{theme==="light"?<Moon size={17}/>:<Sun size={17}/>} {theme==="light"?"Тёмная тема":"Светлая тема"}</button><button onClick={()=>{setShowMobileMore(false);logout();}}><LogOut size={17}/> Выйти из аккаунта</button></div></>}
+    {showMobileMore&&<><button className="mobile-more-backdrop" aria-label="Закрыть меню" onClick={()=>setShowMobileMore(false)}/><div className="mobile-more-menu"><div className="mobile-more-title">Разделы и настройки</div><button onClick={()=>{setActive("Запланировано");setShowMobileMore(false);}}><CalendarDays size={17}/> Запланировано</button><button onClick={()=>{setActive("Пропущенные");setShowMobileMore(false);}}><AlarmClock size={17}/> Пропущенные <span>{missedTasks.length}</span></button><button onClick={()=>{setActive("Уведомления");setShowMobileMore(false);}}><Bell size={17}/> Уведомления <span>{unreadNotifications}</span></button><button onClick={()=>{setActive("Настройки");setShowMobileMore(false);}}><Settings size={17}/> Настройки</button><button onClick={()=>{setTheme(theme==="light"?"dark":"light");setShowMobileMore(false);}}>{theme==="light"?<Moon size={17}/>:<Sun size={17}/>} {theme==="light"?"Тёмная тема":"Светлая тема"}</button><button onClick={()=>{setShowMobileMore(false);logout();}}><LogOut size={17}/> Выйти из аккаунта</button></div></>}
     <nav className="mobile-tabbar" aria-label="Основная навигация">
       <button className={`mobile-tab ${active==="Сегодня"?"tab-active":""}`} onClick={()=>{setActive("Сегодня");setShowMobileMore(false);}} aria-label="Сегодня"><span className="tab-icon"><LayoutDashboard size={20}/></span><small>Сегодня</small></button>
       <button className={`mobile-tab ${active==="Все задачи"?"tab-active":""}`} onClick={()=>{setActive("Все задачи");setShowMobileMore(false);}} aria-label="Задачи"><span className="tab-icon"><ListTodo size={20}/></span><small>Задачи</small></button>
