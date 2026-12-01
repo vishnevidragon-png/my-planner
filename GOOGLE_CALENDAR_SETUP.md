@@ -14,7 +14,7 @@
 3. В Supabase Dashboard открыть Edge Functions → Secrets и добавить:
    - `GOOGLE_CLIENT_ID` — OAuth Client ID из Google Cloud.
    - `GOOGLE_CLIENT_SECRET` — OAuth Client Secret из Google Cloud.
-   - `APP_URL` — `https://vishnevidragon-png.github.io/my-planner/`
+   - `APP_URL` — `https://vishnevidragon-png.github.io/my-planner/`\n   - `GOOGLE_TOKEN_ENCRYPTION_KEY` — случайная секретная строка не короче 32 символов (хранится только в Supabase Secrets; не добавлять в GitHub и не отправлять в чат).
 4. Развернуть функцию `google-calendar` из `supabase/functions/google-calendar/index.ts` (Supabase CLI или подключённый GitHub deployment).
 
 ## Что требуется настроить в Google Cloud
