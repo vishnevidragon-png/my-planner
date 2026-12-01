@@ -46,7 +46,7 @@ function doPost(e) {
 
     tasks.forEach(function(task) {
       try {
-        if (!task.id || !task.title || !/^\\d{4}-\\d{2}-\\d{2}$/.test(task.date) || !/^\\d{2}:\\d{2}$/.test(task.time)) {
+        if (!task.id || !task.title || !/^\d{4}-\d{2}-\d{2}$/.test(task.date) || !/^\d{2}:\d{2}$/.test(task.time)) {
           throw new Error('Некорректные данные задачи.');
         }
         const start = Utilities.parseDate(task.date + ' ' + task.time, timezone, 'yyyy-MM-dd HH:mm');
@@ -59,7 +59,7 @@ function doPost(e) {
           'Категория: ' + (task.category || 'Другое'),
           'Приоритет: ' + (task.priority || 'Средний'),
           'Статус: ' + (task.done ? 'Выполнено' : 'Активно')
-        ].join('\\n');
+        ].join('\n');
 
         if (event) {
           event.setTitle(String(task.title));
