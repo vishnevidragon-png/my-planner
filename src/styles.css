@@ -1656,3 +1656,77 @@ button:focus-visible,input:focus-visible,select:focus-visible {
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important; }
 }
+
+
+/* PREMIUM GRAPHITE — primary dark theme */
+:root {
+  color-scheme:dark;
+  --page:#0d1117;
+  --surface:#191f29;
+  --surface-soft:#202834;
+  --surface-raised:#252f3c;
+  --text:#f0f2f6;
+  --muted:#a0a9b7;
+  --subtle:#7e8999;
+  --border:#303a48;
+  --accent:#a99be8;
+  --accent-strong:#b9abf0;
+  --accent-soft:#29263c;
+  --success:#80c7aa;
+  --danger:#e39aa3;
+  --shadow:0 12px 34px rgba(0,0,0,.20);
+  --shadow-raised:0 28px 90px rgba(0,0,0,.58);
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --page:#0d1117;
+  --surface:#191f29;
+  --surface-soft:#202834;
+  --surface-raised:#252f3c;
+  --text:#f0f2f6;
+  --muted:#a0a9b7;
+  --subtle:#7e8999;
+  --border:#303a48;
+  --accent:#a99be8;
+  --accent-strong:#b9abf0;
+  --accent-soft:#29263c;
+  --success:#80c7aa;
+  --danger:#e39aa3;
+  --shadow:0 12px 34px rgba(0,0,0,.20);
+  --shadow-raised:0 28px 90px rgba(0,0,0,.58);
+}
+:root[data-theme="light"] {
+  color-scheme:light;
+  --page:#f3f4f7;--surface:#fff;--surface-soft:#f7f8fa;--surface-raised:#fff;
+  --text:#20232b;--muted:#737b89;--subtle:#9aa1ad;--border:#e5e7ec;
+  --accent:#7164b5;--accent-strong:#5f529f;--accent-soft:#f0eef8;
+  --success:#398b72;--danger:#b85e69;
+  --shadow:0 10px 30px rgba(22,27,38,.045);--shadow-raised:0 24px 70px rgba(12,16,24,.14);
+}
+:root:not([data-theme="light"]) body,
+:root:not([data-theme="light"]) html,
+:root:not([data-theme="light"]) #root { background:#0d1117; }
+:root:not([data-theme="light"]) .modal,
+:root:not([data-theme="light"]) .modal:before { background:#191f29!important; }
+:root:not([data-theme="light"]) .modal input,
+:root:not([data-theme="light"]) .modal select { background:#202834!important;color:#f0f2f6!important; }
+:root:not([data-theme="light"]) .welcome,
+:root:not([data-theme="light"]) .stat-card,
+:root:not([data-theme="light"]) .stat-card.lavender,
+:root:not([data-theme="light"]) .stat-card.mint,
+:root:not([data-theme="light"]) .stat-card.peach,
+:root:not([data-theme="light"]) .task-row,
+:root:not([data-theme="light"]) .month-calendar,
+:root:not([data-theme="light"]) .week-calendar,
+:root:not([data-theme="light"]) .day-calendar,
+:root:not([data-theme="light"]) .google-calendar-info,
+:root:not([data-theme="light"]) .auth-card { background:#191f29; }
+:root:not([data-theme="light"]) .sidebar { background:#121821; }
+:root:not([data-theme="light"]) .topbar { background:transparent; }
+:root:not([data-theme="light"]) .search,
+:root:not([data-theme="light"]) .mini-card,
+:root:not([data-theme="light"]) .calendar-task,
+:root:not([data-theme="light"]) .logout-btn { background:#202834; }
+:root:not([data-theme="light"]) .primary-btn,
+:root:not([data-theme="light"]) .calendar-sync-btn,
+:root:not([data-theme="light"]) .mobile-tab.tab-create { background:#8172c1;color:#fff; }
