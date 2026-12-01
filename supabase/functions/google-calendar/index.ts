@@ -27,6 +27,30 @@ function adminClient() {
   if (!secret) throw new Error("Supabase server secret is not configured");
   return createClient(SUPABASE_URL, secret, { auth: { persistSession: false, autoRefreshToken: false } });
 }
+async function tokenKey() {
+  const secret = Deno.env.get("GOOGLE_TOKEN_ENCRYPTION_KEY");
+  if (!secret) throw new Error("Не настроен ключ шифрования Google Calendar.");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+async function encryptToken(value: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await tokenKey();
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+  const bytes = new Uint8Array(iv.length + encrypted.byteLength);
+  bytes.set(iv);
+  bytes.set(new Uint8Array(encrypted), iv.length);
+  return "enc:" + btoa(String.fromCharCode(...bytes));
+}
+async function decryptToken(value: string) {
+  if (!value.startsWith("enc:")) throw new Error("Токен Google хранится в старом формате. Переподключи Google Calendar после обновления функции.");
+  const bytes = Uint8Array.from(atob(value.slice(4)), (char) => char.charCodeAt(0));
+  const iv = bytes.slice(0, 12);
+  const payload = bytes.slice(12);
+  const key = await tokenKey();
+  const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, payload);
+  return new TextDecoder().decode(decrypted);
+}
 function authClient() {
   const keysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
   const anon = keysRaw ? JSON.parse(keysRaw).default : Deno.env.get("SUPABASE_ANON_KEY");
@@ -113,11 +137,11 @@ Deno.serve(async (req) => {
       const profile = profileResponse.ok ? await profileResponse.json() : {};
       const { data: previous } = await admin.from("google_calendar_connections").select("refresh_token")
         .eq("user_id", stateRow.user_id).maybeSingle();
-      const refreshToken = tokens.refresh_token || previous?.refresh_token;
+      const refreshToken = tokens.refresh_token || (previous?.refresh_token ? await decryptToken(previous.refresh_token) : null);
       if (!refreshToken) throw new Error("Google не выдал разрешение для длительного доступа. Отключи доступ My Planner в аккаунте Google и подключи снова.");
       const { error: saveError } = await admin.from("google_calendar_connections").upsert({
         user_id: stateRow.user_id, google_email: profile.email ?? null,
-        refresh_token: refreshToken, scope: tokens.scope ?? SCOPE, updated_at: new Date().toISOString(),
+        refresh_token: await encryptToken(refreshToken), scope: tokens.scope ?? SCOPE, updated_at: new Date().toISOString(),
       });
       if (saveError) throw saveError;
       return redirectResult("connected");
@@ -155,7 +179,7 @@ Deno.serve(async (req) => {
       if (data?.refresh_token) {
         await fetch("https://oauth2.googleapis.com/revoke", {
           method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ token: data.refresh_token }),
+          body: new URLSearchParams({ token: await decryptToken(data.refresh_token) }),
         });
       }
       await admin.from("google_calendar_connections").delete().eq("user_id", user.id);
@@ -175,7 +199,7 @@ Deno.serve(async (req) => {
       if (taskError) throw taskError;
       const tasks = taskRows ?? [];
       if (!tasks.length) return response({ synced: 0, message: "Нет задач для переноса." });
-      const accessToken = await refreshAccessToken(connection.refresh_token);
+      const accessToken = await refreshAccessToken(await decryptToken(connection.refresh_token));
       const timezone = typeof body.timeZone === "string" && body.timeZone.length < 80 ? body.timeZone : "UTC";
       let synced = 0;
       const failures: string[] = [];
