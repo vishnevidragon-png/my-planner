@@ -2011,3 +2011,51 @@ button:focus-visible,input:focus-visible,select:focus-visible {
 .kanban-card.is-complete{opacity:.78}
 .kanban-card.is-complete .kanban-card-check{color:#16a36a}
 .kanban-card.is-complete .kanban-card-title-row>b{text-decoration:line-through;color:var(--muted)}
+
+
+/* Notification center and preferences */
+.notifications-section,.notification-settings-section{min-width:0;animation:fadeUp .28s ease both}
+.notification-empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:58px 24px;border:1px dashed var(--border);border-radius:18px;background:var(--surface)}
+.notification-empty-icon,.settings-intro-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--accent-soft);color:var(--accent)}
+.notification-empty h3{margin:4px 0 0;font-size:18px;color:var(--text)}
+.notification-empty p{max-width:430px;margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.notification-list{display:grid;gap:10px}
+.notification-item{display:flex;align-items:flex-start;gap:14px;padding:17px 18px;border:1px solid var(--border);border-radius:15px;background:var(--surface);transition:border-color .18s ease,background .18s ease}
+.notification-item:not(.is-read){border-color:color-mix(in srgb,var(--accent) 38%,var(--border));background:color-mix(in srgb,var(--accent-soft) 24%,var(--surface))}
+.notification-item-icon,.notification-setting-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:var(--surface-2);color:var(--accent)}
+.notification-item-content{flex:1;min-width:0}
+.notification-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.notification-item-top b{font-size:13px;color:var(--text);line-height:1.5}
+.notification-item-top time,.notification-item-content small{color:var(--muted);font:500 10px 'JetBrains Mono',monospace;white-space:nowrap}
+.notification-item-content p{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.6}
+.notification-read-btn{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--accent);cursor:pointer}
+.notification-read-btn:hover{background:var(--accent-soft)}
+.settings-intro{display:flex;align-items:center;gap:14px;padding:18px 20px;margin-bottom:15px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.settings-intro-icon{flex:0 0 44px;width:44px;height:44px}
+.settings-intro b{font-size:14px;color:var(--text)}
+.settings-intro p,.settings-card-description{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
+.notification-settings-card{padding:20px;margin-bottom:14px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.notification-settings-card h3{margin:0 0 10px;color:var(--text);font-size:14px}
+.notification-setting-row{display:flex;align-items:center;gap:13px;min-height:65px;padding:10px 0;border-top:1px solid var(--border);cursor:pointer}
+.notification-setting-copy{display:grid;gap:4px;flex:1;min-width:0}
+.notification-setting-copy b{font-size:12px;color:var(--text)}
+.notification-setting-copy small{font-size:10px;line-height:1.5;color:var(--muted)}
+.notification-setting-row input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.reminder-choice-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.reminder-choice{padding:10px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--muted);font:650 11px 'Manrope',sans-serif;cursor:pointer;transition:.16s ease}
+.reminder-choice:hover,.reminder-choice.selected{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.notification-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px}
+.notification-settings-footer>span{font-size:11px;color:var(--muted)}
+.notification-settings-note{max-width:720px;margin:13px 0;color:var(--muted);font-size:11px;line-height:1.7}
+@media(max-width:700px){
+ .notification-item{gap:10px;padding:13px 11px}
+ .notification-item-icon{flex-basis:32px;width:32px;height:32px}
+ .notification-item-top{display:grid;gap:4px}
+ .notification-item-top time{white-space:normal}
+ .settings-intro,.notification-settings-card{padding:15px}
+ .notification-setting-row{gap:9px}
+ .notification-setting-icon{flex-basis:33px;width:33px;height:33px}
+ .notification-settings-footer{align-items:stretch;flex-direction:column}
+ .notification-settings-footer .primary-btn{width:100%;justify-content:center}
+ .reminder-choice{flex:1 1 calc(50% - 8px)}
+}
