@@ -81,7 +81,7 @@ async function googleRequest(url: string, token: string, method: string, body?: 
   });
   if (r.status === 204) return null;
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error?.message || `Google Calendar API: ${r.status}`);
+  if (!r.ok) throw new Error(`Google Calendar API ${r.status}: ${data.error?.message || "ошибка запроса"}`);
   return data;
 }
 
