@@ -1,9 +1,12 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarDays, CalendarCheck2, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X, LogOut, Mail, Lock, UserRound, Sun, Moon, AlarmClock, ChevronLeft, ChevronRight, CalendarRange } from "lucide-react";
+import { CalendarDays, CalendarCheck2, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X, LogOut, Mail, Lock, UserRound, Sun, Moon, AlarmClock, ChevronLeft, ChevronRight, CalendarRange, Columns3, FolderPlus, GripVertical, Link2, Pencil } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
 type Task = { id: string; title: string; date: string; time: string; category: string; priority: "Низкий" | "Средний" | "Высокий"; done: boolean };
+type BoardCard = { id: string; title: string; description: string; taskId?: string };
+type BoardColumn = { id: string; title: string; cards: BoardCard[] };
+type PlannerBoard = { id: string; title: string; description: string; accent: string; columns: BoardColumn[] };
 const today = new Date().toLocaleDateString("en-CA");
 const dateLabel = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 const toDateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -39,6 +42,21 @@ export default function App() {
   const [theme, setTheme] = useState<"light" | "dark">(() => (localStorage.getItem("my-planner-theme-v2") as "light" | "dark") || "dark");
   const encouragementPhrase = "У тебя всё получится!";
   const [encouragementText, setEncouragementText] = useState("");
+  const [boards, setBoards] = useState<PlannerBoard[]>([]);
+  const [selectedBoardId, setSelectedBoardId] = useState("");
+  const [boardsLoading, setBoardsLoading] = useState(false);
+  const [boardBusy, setBoardBusy] = useState(false);
+  const [showBoardForm, setShowBoardForm] = useState(false);
+  const [boardTitle, setBoardTitle] = useState("");
+  const [boardDescription, setBoardDescription] = useState("");
+  const [showCardForm, setShowCardForm] = useState(false);
+  const [cardColumnId, setCardColumnId] = useState("");
+  const [cardTitle, setCardTitle] = useState("");
+  const [cardDescription, setCardDescription] = useState("");
+  const [cardTaskId, setCardTaskId] = useState("");
+  const [editingCardId, setEditingCardId] = useState("");
+  const [draggedCardId, setDraggedCardId] = useState("");
+  const [newColumnTitle, setNewColumnTitle] = useState("");
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -138,6 +156,24 @@ export default function App() {
     return () => { cancelled = true; };
   }, [user]);
 
+  useEffect(() => {
+    if (!user) { setBoards([]); setSelectedBoardId(""); return; }
+    let activeRequest = true;
+    setBoardsLoading(true);
+    supabase.from("planner_boards").select("id,title,description,accent,columns").eq("user_id", user.id).order("created_at")
+      .then(({ data, error }) => {
+        if (!activeRequest) return;
+        if (error) setAuthError("Не удалось загрузить доски: " + error.message);
+        else {
+          const loaded = (data ?? []).map((b: any) => ({ id:b.id, title:b.title, description:b.description || "", accent:b.accent || "violet", columns:Array.isArray(b.columns) ? b.columns : [] })) as PlannerBoard[];
+          setBoards(loaded);
+          setSelectedBoardId(current => current && loaded.some(b=>b.id===current) ? current : loaded[0]?.id || "");
+        }
+        setBoardsLoading(false);
+      });
+    return () => { activeRequest = false; };
+  }, [user]);
+
   const now = new Date();
   const currentTime = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
   const isMissed = (task: Task) => !task.done && (task.date < today || (task.date === today && task.time < currentTime));
@@ -177,6 +213,68 @@ export default function App() {
     if (error) setAuthError(error.message);
   }
   async function logout() { await supabase.auth.signOut(); setTasks([]); setActive("Сегодня"); }
+
+  async function persistBoard(board: PlannerBoard) {
+    if (!user) return false;
+    setBoardBusy(true);
+    const { error } = await supabase.from("planner_boards").upsert({
+      id:board.id, user_id:user.id, title:board.title, description:board.description,
+      accent:board.accent, columns:board.columns, updated_at:new Date().toISOString()
+    });
+    setBoardBusy(false);
+    if (error) { setAuthError("Не удалось сохранить доску: " + error.message); return false; }
+    setBoards(prev => prev.some(b=>b.id===board.id) ? prev.map(b=>b.id===board.id?board:b) : [...prev,board]);
+    return true;
+  }
+  async function createBoard(e: FormEvent) {
+    e.preventDefault();
+    if (!boardTitle.trim()) return;
+    const board: PlannerBoard = {
+      id:crypto.randomUUID(), title:boardTitle.trim(), description:boardDescription.trim(), accent:"violet",
+      columns:[
+        {id:crypto.randomUUID(),title:"Идеи",cards:[]},
+        {id:crypto.randomUUID(),title:"В работе",cards:[]},
+        {id:crypto.randomUUID(),title:"Готово",cards:[]}
+      ]
+    };
+    if (await persistBoard(board)) {
+      setSelectedBoardId(board.id); setBoardTitle(""); setBoardDescription(""); setShowBoardForm(false); setActive("Доски");
+    }
+  }
+  function openNewCard(columnId:string) {
+    setCardColumnId(columnId); setCardTitle(""); setCardDescription(""); setCardTaskId(""); setEditingCardId(""); setShowCardForm(true);
+  }
+  function openEditCard(columnId:string, card:BoardCard) {
+    setCardColumnId(columnId); setCardTitle(card.title); setCardDescription(card.description || "");
+    setCardTaskId(card.taskId || ""); setEditingCardId(card.id); setShowCardForm(true);
+  }
+  async function saveBoardCard(e:FormEvent) {
+    e.preventDefault();
+    const board=boards.find(b=>b.id===selectedBoardId); if(!board || !cardTitle.trim()) return;
+    const card:BoardCard={id:editingCardId || crypto.randomUUID(),title:cardTitle.trim(),description:cardDescription.trim(),...(cardTaskId?{taskId:cardTaskId}:{})};
+    const updated={...board,columns:board.columns.map(col=>col.id===cardColumnId?{...col,cards:editingCardId?col.cards.map(c=>c.id===editingCardId?card:c):[...col.cards,card]}:col)};
+    if(await persistBoard(updated)) setShowCardForm(false);
+  }
+  async function addBoardColumn() {
+    const board=boards.find(b=>b.id===selectedBoardId); if(!board || !newColumnTitle.trim()) return;
+    const updated={...board,columns:[...board.columns,{id:crypto.randomUUID(),title:newColumnTitle.trim(),cards:[]}]};
+    if(await persistBoard(updated)) setNewColumnTitle("");
+  }
+  async function moveBoardCard(targetColumnId:string) {
+    const board=boards.find(b=>b.id===selectedBoardId); if(!board || !draggedCardId) return;
+    let moving:BoardCard|undefined;
+    const without=board.columns.map(col=>({...col,cards:col.cards.filter(card=>{if(card.id===draggedCardId){moving=card;return false;}return true;})}));
+    if(!moving) return;
+    const updated={...board,columns:without.map(col=>col.id===targetColumnId?{...col,cards:[...col.cards,moving!]}:col)};
+    setDraggedCardId("");
+    await persistBoard(updated);
+  }
+  async function deleteBoard(boardId:string) {
+    if(!user || !window.confirm("Удалить эту доску и её карточки? Задачи в планнере останутся.")) return;
+    const {error}=await supabase.from("planner_boards").delete().eq("id",boardId).eq("user_id",user.id);
+    if(error){setAuthError("Не удалось удалить доску: "+error.message);return;}
+    const remaining=boards.filter(b=>b.id!==boardId);setBoards(remaining);setSelectedBoardId(remaining[0]?.id||"");
+  }
 
   async function addTask(e: FormEvent) {
     e.preventDefault(); if (!title.trim() || !user) return;
@@ -267,7 +365,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><div className="brand-icon"><CalendarCheck2 size={21}/></div><div><b>my planner</b><small>твой личный помощник</small></div></div>
       <div className="nav-caption">МЕНЮ</div>
-      {[{name:"Сегодня",icon:<LayoutDashboard size={18}/>},{name:"Все задачи",icon:<ListTodo size={18}/>},{name:"Запланировано",icon:<CalendarDays size={18}/>},{name:"Календарь",icon:<CalendarRange size={18}/>},{name:"Пропущенные",icon:<AlarmClock size={18}/>}].map(item=><button key={item.name} className={`nav-item ${active===item.name?"selected":""}`} onClick={()=>setActive(item.name)}>{item.icon}{item.name}{item.name==="Сегодня"&&<span className="nav-count">{todayTasks.length}</span>}{item.name==="Пропущенные"&&<span className="nav-count">{missedTasks.length}</span>}</button>)}
+      {[{name:"Сегодня",icon:<LayoutDashboard size={18}/>},{name:"Все задачи",icon:<ListTodo size={18}/>},{name:"Запланировано",icon:<CalendarDays size={18}/>},{name:"Календарь",icon:<CalendarRange size={18}/>},{name:"Доски",icon:<Columns3 size={18}/>},{name:"Пропущенные",icon:<AlarmClock size={18}/>}].map(item=><button key={item.name} className={`nav-item ${active===item.name?"selected":""}`} onClick={()=>setActive(item.name)}>{item.icon}{item.name}{item.name==="Сегодня"&&<span className="nav-count">{todayTasks.length}</span>}{item.name==="Пропущенные"&&<span className="nav-count">{missedTasks.length}</span>}</button>)}
       <div className="sidebar-bottom"><div className="mini-card"><div className="mini-icon"><Sparkles size={17}/></div><b>Маленькие шаги — большие результаты</b><p>Планируй в своём ритме и отмечай каждый успех.</p></div><div className="profile"><div className="avatar">{(profileName[0]||"П").toUpperCase()}</div><div className="profile-details"><b>{profileName}</b><small>{user.email}</small></div><button className="logout-btn" onClick={logout} title="Выйти из аккаунта" aria-label="Выйти из аккаунта"><LogOut size={17}/></button></div></div>
     </aside>
     <main className="main">
@@ -275,13 +373,30 @@ export default function App() {
       {authError && <div className="inline-error">{authError}<button onClick={()=>setAuthError("")}>×</button></div>}
       <section className="welcome"><div><div className="eyebrow">ТВОЙ ПЛАН НА ДЕНЬ</div><h1>Привет, {profileName.split(" ")[0]}!<br/>Всё начинается с шага <span>✦</span></h1><p className="date-line">Начинай каждый свой день с планирования</p><p className="date-line">{dateLabel.charAt(0).toUpperCase()+dateLabel.slice(1)} · Сделай сегодня немного для себя</p><div className="art-note encouragement typewriter-note" aria-live="polite"><span>{encouragementText}</span><span className="typing-caret" aria-hidden="true">|</span></div></div></section>
       <section className="stats"><div className="stat-card lavender"><div className="stat-top"><span>Задач сегодня</span><CalendarDays size={19}/></div><strong>{todayTasks.length}</strong><small>Запланировано на сегодня</small></div><div className="stat-card mint"><div className="stat-top"><span>Выполнено</span><CheckCircle2 size={19}/></div><strong>{done}</strong><small>Всего завершённых задач</small></div><div className="stat-card peach"><div className="stat-top"><span>Прогресс дня</span><Target size={19}/></div><strong>{progress}%</strong><div className="progress-track"><div style={{width:`${progress}%`}}/></div></div></section>
-      {active === "Календарь" ? <section className="calendar-section"><div className="section-heading"><div><div className="eyebrow">ТВОЁ ВРЕМЯ ПОД КОНТРОЛЕМ</div><h2>Календарь</h2></div><button className="primary-btn" onClick={()=>{setDate(selectedDate);setShowForm(true);}}><Plus size={17}/> Новая задача</button></div><div className="calendar-toolbar"><div className="calendar-month-title"><button className="calendar-arrow" onClick={()=>{const d=new Date(selectedDay);d.setMonth(d.getMonth()-1);setSelectedDate(toDateKey(d));}} aria-label="Предыдущий период"><ChevronLeft size={19}/></button><b>{new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(selectedDay)}</b><button className="calendar-arrow" onClick={()=>{const d=new Date(selectedDay);d.setMonth(d.getMonth()+1);setSelectedDate(toDateKey(d));}} aria-label="Следующий период"><ChevronRight size={19}/></button><button className="calendar-today" onClick={()=>setSelectedDate(today)}>Сегодня</button></div><div className="calendar-modes">{(["Месяц","Неделя","День"] as const).map(mode=><button key={mode} className={calendarMode===mode?"mode-active":""} onClick={()=>setCalendarMode(mode)}>{mode}</button>)}</div></div>{calendarMode==="Месяц" ? <div className="month-calendar"><div className="weekday-row">{["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(day=><span key={day}>{day}</span>)}</div><div className="month-grid">{monthDays.map(day=>{const key=toDateKey(day);const dayTasks=tasks.filter(t=>t.date===key).sort((a,b)=>a.time.localeCompare(b.time));return <button key={key} className={`month-cell ${day.getMonth()!==selectedDay.getMonth()?"outside-month":""} ${key===today?"is-today":""} ${key===selectedDate?"is-selected":""}`} onClick={()=>setSelectedDate(key)}><span className="month-day-number">{day.getDate()}</span><span className="month-events">{dayTasks.slice(0,3).map(t=><span key={t.id} className={`month-event ${t.done?"event-done":""}`}><i/>{t.title}</span>)}{dayTasks.length>3&&<small>+ ещё {dayTasks.length-3}</small>}</span></button>;})}</div></div> : calendarMode==="Неделя" ? <div className="week-calendar"><div className="week-days">{weekDays.map(day=>{const key=toDateKey(day);return <button key={key} className={`week-day ${key===selectedDate?"is-selected":""} ${key===today?"is-today":""}`} onClick={()=>setSelectedDate(key)}><small>{new Intl.DateTimeFormat("ru-RU",{weekday:"short"}).format(day)}</small><b>{day.getDate()}</b><span>{tasks.filter(t=>t.date===key).length} задач</span></button>;})}</div><div className="selected-day-panel"><h3>{new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long"}).format(selectedDay)}</h3>{selectedDayTasks.length?selectedDayTasks.map(t=><div className={`calendar-task ${t.done?"event-done":""}`} key={t.id}><time>{t.time}</time><span>{t.title}</span><small>{t.category}</small><button onClick={()=>toggle(t.id)}>{t.done?"Вернуть":"Готово"}</button></div>):<p className="calendar-empty">На этот день задач пока нет.</p>}<button className="calendar-add-inline" onClick={()=>{setDate(selectedDate);setShowForm(true);}}><Plus size={16}/> Добавить задачу на этот день</button></div></div> : <div className="day-calendar"><div className="day-heading"><div><small>ВЫБРАННЫЙ ДЕНЬ</small><h3>{new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long"}).format(selectedDay)}</h3></div><input aria-label="Выбрать дату" type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)}/></div>{Array.from({length:24},(_,hour)=>{const hourTasks=selectedDayTasks.filter(t=>Number(t.time.split(":")[0])===hour);return <div className="hour-row" key={hour}><time>{String(hour).padStart(2,"0")}:00</time><div>{hourTasks.map(t=><div className={`calendar-task ${t.done?"event-done":""}`} key={t.id}><b>{t.time}</b><span>{t.title}</span><small>{t.category}</small><button onClick={()=>toggle(t.id)}>{t.done?"Вернуть":"Готово"}</button></div>)}</div></div>;})}<button className="calendar-add-inline" onClick={()=>{setDate(selectedDate);setShowForm(true);}}><Plus size={16}/> Добавить задачу на этот день</button></div>}<div className="google-calendar-info"><div className="google-calendar-mark">G</div><div className="google-calendar-copy"><b>Google Calendar</b><p>{calendarConnected ? `Подключён аккаунт: ${calendarEmail || "Google"}` : "Подключи любой Google-аккаунт отдельно от входа в My Planner."}</p>{calendarMessage && <small className="google-calendar-message">{calendarMessage}</small>}<div className="google-calendar-actions">{calendarConnected ? <><button className="calendar-sync-btn" disabled={calendarBusy || tasks.length===0} onClick={()=>syncGoogleCalendar()}>{calendarBusy ? "Подожди…" : "Синхронизировать все задачи"}</button><button className="calendar-sync-btn secondary" disabled={calendarBusy || selectedDayTasks.length===0} onClick={()=>syncGoogleCalendar(selectedDayTasks.map(t=>t.id))}>Синхронизировать задачи дня</button><button className="calendar-disconnect-btn" disabled={calendarBusy} onClick={disconnectGoogleCalendar}>Отключить</button></> : <button className="calendar-sync-btn" disabled={calendarBusy} onClick={connectGoogleCalendar}>{calendarBusy ? "Подключаем…" : "Подключить Google Calendar"}</button>}</div></div></div></section> : <section className="tasks-section" key={active}><div className="section-heading"><div><div className="eyebrow">{active==="Пропущенные"?"ВЕРНИСЬ К ТОМУ, ЧТО ВАЖНО":"НЕБОЛЬШИЕ ДЕЛА — БОЛЬШОЙ ПРОГРЕСС"}</div><h2>{active==="Сегодня"?"Задачи на сегодня":active}</h2></div><button className="text-btn" onClick={()=>setActive("Все задачи")}>Все задачи <span>→</span></button></div>
+      {active === "Доски" ? <section className="boards-section">
+        <div className="section-heading"><div><div className="eyebrow">ПРОЕКТЫ И ИДЕИ В ОДНОМ МЕСТЕ</div><h2>Мои доски</h2></div><button className="primary-btn" onClick={()=>setShowBoardForm(true)}><FolderPlus size={17}/> Создать доску</button></div>
+        {boardsLoading ? <div className="empty"><b>Загружаем доски…</b></div> : boards.length===0 ? <div className="boards-empty"><div className="boards-empty-icon"><Columns3 size={25}/></div><h3>Создай первую доску</h3><p>Разложи проекты по этапам, собирай идеи и связывай карточки с задачами планнера.</p><button className="primary-btn" onClick={()=>setShowBoardForm(true)}><Plus size={17}/> Новая доска</button></div> : <>
+          <div className="board-switcher">{boards.map(board=><button key={board.id} className={selectedBoardId===board.id?"board-chip active":"board-chip"} onClick={()=>setSelectedBoardId(board.id)}><span className="board-chip-dot"/>{board.title}</button>)}</div>
+          {(()=>{const board=boards.find(b=>b.id===selectedBoardId);if(!board)return null;return <div className="board-workspace"><div className="board-heading"><div><div className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div><h3>{board.title}</h3>{board.description&&<p>{board.description}</p>}</div><button className="board-delete-btn" onClick={()=>deleteBoard(board.id)} title="Удалить доску"><Trash2 size={16}/></button></div>
+            <div className="kanban-scroll"><div className="kanban-board">{board.columns.map(column=><div className="kanban-column" key={column.id} onDragOver={e=>e.preventDefault()} onDrop={()=>moveBoardCard(column.id)}>
+              <div className="kanban-column-head"><div><b>{column.title}</b><span>{column.cards.length}</span></div><button onClick={()=>openNewCard(column.id)} aria-label="Добавить карточку"><Plus size={17}/></button></div>
+              <div className="kanban-cards">{column.cards.map(card=>{const linked=tasks.find(t=>t.id===card.taskId);return <article className="kanban-card" key={card.id} draggable onDragStart={()=>setDraggedCardId(card.id)} onDragEnd={()=>setDraggedCardId("")} onClick={()=>openEditCard(column.id,card)}><div className="kanban-card-top"><GripVertical size={14}/>{linked&&<span className="linked-task-label"><Link2 size={11}/> Задача</span>}</div><b>{card.title}</b>{card.description&&<p>{card.description}</p>}{linked&&<div className="kanban-linked-task"><span>{linked.title}</span><small>{new Date(linked.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})} · {linked.time}</small></div>}</article>;})}</div>
+              <button className="kanban-add-card" onClick={()=>openNewCard(column.id)}><Plus size={15}/> Добавить карточку</button>
+            </div>)}
+            <form className="kanban-add-column" onSubmit={e=>{e.preventDefault();addBoardColumn();}}><input value={newColumnTitle} onChange={e=>setNewColumnTitle(e.target.value)} placeholder="Название новой колонки"/><button type="submit" disabled={!newColumnTitle.trim()||boardBusy}><Plus size={16}/> Добавить</button></form>
+            </div></div>
+            <div className="board-footnote">{boardBusy?"Сохраняем изменения…":"Перетаскивай карточки между колонками. Нажми на карточку, чтобы изменить её или связать с задачей."}</div>
+          </div>;})()}
+        </>}
+      </section> : active === "Календарь" ? <section className="calendar-section"><div className="section-heading"><div><div className="eyebrow">ТВОЁ ВРЕМЯ ПОД КОНТРОЛЕМ</div><h2>Календарь</h2></div><button className="primary-btn" onClick={()=>{setDate(selectedDate);setShowForm(true);}}><Plus size={17}/> Новая задача</button></div><div className="calendar-toolbar"><div className="calendar-month-title"><button className="calendar-arrow" onClick={()=>{const d=new Date(selectedDay);d.setMonth(d.getMonth()-1);setSelectedDate(toDateKey(d));}} aria-label="Предыдущий период"><ChevronLeft size={19}/></button><b>{new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(selectedDay)}</b><button className="calendar-arrow" onClick={()=>{const d=new Date(selectedDay);d.setMonth(d.getMonth()+1);setSelectedDate(toDateKey(d));}} aria-label="Следующий период"><ChevronRight size={19}/></button><button className="calendar-today" onClick={()=>setSelectedDate(today)}>Сегодня</button></div><div className="calendar-modes">{(["Месяц","Неделя","День"] as const).map(mode=><button key={mode} className={calendarMode===mode?"mode-active":""} onClick={()=>setCalendarMode(mode)}>{mode}</button>)}</div></div>{calendarMode==="Месяц" ? <div className="month-calendar"><div className="weekday-row">{["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(day=><span key={day}>{day}</span>)}</div><div className="month-grid">{monthDays.map(day=>{const key=toDateKey(day);const dayTasks=tasks.filter(t=>t.date===key).sort((a,b)=>a.time.localeCompare(b.time));return <button key={key} className={`month-cell ${day.getMonth()!==selectedDay.getMonth()?"outside-month":""} ${key===today?"is-today":""} ${key===selectedDate?"is-selected":""}`} onClick={()=>setSelectedDate(key)}><span className="month-day-number">{day.getDate()}</span><span className="month-events">{dayTasks.slice(0,3).map(t=><span key={t.id} className={`month-event ${t.done?"event-done":""}`}><i/>{t.title}</span>)}{dayTasks.length>3&&<small>+ ещё {dayTasks.length-3}</small>}</span></button>;})}</div></div> : calendarMode==="Неделя" ? <div className="week-calendar"><div className="week-days">{weekDays.map(day=>{const key=toDateKey(day);return <button key={key} className={`week-day ${key===selectedDate?"is-selected":""} ${key===today?"is-today":""}`} onClick={()=>setSelectedDate(key)}><small>{new Intl.DateTimeFormat("ru-RU",{weekday:"short"}).format(day)}</small><b>{day.getDate()}</b><span>{tasks.filter(t=>t.date===key).length} задач</span></button>;})}</div><div className="selected-day-panel"><h3>{new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long"}).format(selectedDay)}</h3>{selectedDayTasks.length?selectedDayTasks.map(t=><div className={`calendar-task ${t.done?"event-done":""}`} key={t.id}><time>{t.time}</time><span>{t.title}</span><small>{t.category}</small><button onClick={()=>toggle(t.id)}>{t.done?"Вернуть":"Готово"}</button></div>):<p className="calendar-empty">На этот день задач пока нет.</p>}<button className="calendar-add-inline" onClick={()=>{setDate(selectedDate);setShowForm(true);}}><Plus size={16}/> Добавить задачу на этот день</button></div></div> : <div className="day-calendar"><div className="day-heading"><div><small>ВЫБРАННЫЙ ДЕНЬ</small><h3>{new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long"}).format(selectedDay)}</h3></div><input aria-label="Выбрать дату" type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)}/></div>{Array.from({length:24},(_,hour)=>{const hourTasks=selectedDayTasks.filter(t=>Number(t.time.split(":")[0])===hour);return <div className="hour-row" key={hour}><time>{String(hour).padStart(2,"0")}:00</time><div>{hourTasks.map(t=><div className={`calendar-task ${t.done?"event-done":""}`} key={t.id}><b>{t.time}</b><span>{t.title}</span><small>{t.category}</small><button onClick={()=>toggle(t.id)}>{t.done?"Вернуть":"Готово"}</button></div>)}</div></div>;})}<button className="calendar-add-inline" onClick={()=>{setDate(selectedDate);setShowForm(true);}}><Plus size={16}/> Добавить задачу на этот день</button></div>}<div className="google-calendar-info"><div className="google-calendar-mark">G</div><div className="google-calendar-copy"><b>Google Calendar</b><p>{calendarConnected ? `Подключён аккаунт: ${calendarEmail || "Google"}` : "Подключи любой Google-аккаунт отдельно от входа в My Planner."}</p>{calendarMessage && <small className="google-calendar-message">{calendarMessage}</small>}<div className="google-calendar-actions">{calendarConnected ? <><button className="calendar-sync-btn" disabled={calendarBusy || tasks.length===0} onClick={()=>syncGoogleCalendar()}>{calendarBusy ? "Подожди…" : "Синхронизировать все задачи"}</button><button className="calendar-sync-btn secondary" disabled={calendarBusy || selectedDayTasks.length===0} onClick={()=>syncGoogleCalendar(selectedDayTasks.map(t=>t.id))}>Синхронизировать задачи дня</button><button className="calendar-disconnect-btn" disabled={calendarBusy} onClick={disconnectGoogleCalendar}>Отключить</button></> : <button className="calendar-sync-btn" disabled={calendarBusy} onClick={connectGoogleCalendar}>{calendarBusy ? "Подключаем…" : "Подключить Google Calendar"}</button>}</div></div></div></section> : <section className="tasks-section" key={active}><div className="section-heading"><div><div className="eyebrow">{active==="Пропущенные"?"ВЕРНИСЬ К ТОМУ, ЧТО ВАЖНО":"НЕБОЛЬШИЕ ДЕЛА — БОЛЬШОЙ ПРОГРЕСС"}</div><h2>{active==="Сегодня"?"Задачи на сегодня":active}</h2></div><button className="text-btn" onClick={()=>setActive("Все задачи")}>Все задачи <span>→</span></button></div>
         <div className="toolbar"><div className="search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти задачу..."/></div><div className="filters">{["Все","Активные","Выполнено"].map(f=><button key={f} onClick={()=>setFilter(f)} className={filter===f?"filter-active":""}>{f}</button>)}</div></div>
         <div className="task-list">{loadingTasks?<div className="empty"><div>⏳</div><b>Загружаем задачи…</b></div>:visible.length===0?<div className="empty"><div>🌱</div><b>{active==="Пропущенные"?"Пропущенных задач нет":"Пока здесь пусто"}</b><span>{active==="Пропущенные"?"Отлично! Все задачи выполнены вовремя или ещё впереди.":"Добавь задачу — и пусть день станет продуктивнее."}</span><button className="primary-btn" onClick={()=>setShowForm(true)}><Plus size={17}/> Добавить задачу</button></div>:visible.map((task,index)=><article style={{animationDelay:`${Math.min(index*70,420)}ms`}} className={`task-row ${task.done?"is-done":""} ${isMissed(task)?"is-missed":""}`} key={task.id}><button className="check-btn" onClick={()=>toggle(task.id)} aria-label={task.done?"Отменить выполнение":"Отметить выполненной"}>{task.done?<CheckCircle2 size={22}/>:<Circle size={22}/>}</button><div className="task-main"><b>{task.title}</b><div className="task-meta"><span><Clock3 size={13}/>{task.time}</span><span className="category">{task.category}</span><span className={`priority p-${task.priority}`}>{task.priority} приоритет</span>{isMissed(task)&&<span className="missed-label">Пропущено</span>}{task.date!==today&&<span>{new Date(task.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</span>}</div></div><button className="delete-btn" onClick={()=>remove(task.id)} aria-label="Удалить задачу"><Trash2 size={17}/></button></article>)}</div>
       </section>}
       <footer>С любовью к твоему времени <span>✦</span> My Planner</footer>
     </main>
     <nav className="mobile-tabbar" aria-label="Основная навигация">{[{name:"Сегодня",icon:<LayoutDashboard size={20}/>},{name:"Все задачи",icon:<ListTodo size={20}/>},{name:"Добавить",icon:<Plus size={22}/>},{name:"Календарь",icon:<CalendarRange size={20}/>},{name:"Пропущенные",icon:<AlarmClock size={20}/>}].map(item=><button key={item.name} className={`mobile-tab ${active===item.name?"tab-active":""} ${item.name==="Добавить"?"tab-create":""}`} onClick={()=>item.name==="Добавить"?setShowForm(true):setActive(item.name)} aria-label={item.name}><span className="tab-icon">{item.icon}</span><small>{item.name==="Календарь"?"Календарь":item.name==="Все задачи"?"Задачи":item.name==="Добавить"?"":item.name==="Пропущенные"?"Пропущено":item.name}</small></button>)}</nav>
+    {showBoardForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowBoardForm(false)}}><form className="modal" onSubmit={createBoard}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ПРОСТРАНСТВО</div><h2>Создать доску</h2></div><button type="button" className="close-btn" onClick={()=>setShowBoardForm(false)}><X/></button></div><label>Название доски<input autoFocus required value={boardTitle} onChange={e=>setBoardTitle(e.target.value)} placeholder="Например, Мой проект"/></label><label>Описание<input value={boardDescription} onChange={e=>setBoardDescription(e.target.value)} placeholder="Для чего эта доска?"/></label><p className="board-modal-note">Добавим три стартовые колонки: «Идеи», «В работе» и «Готово». Их можно будет дополнять.</p><button className="primary-btn submit-btn" type="submit" disabled={boardBusy}><Plus size={18}/> Создать доску</button></form></div>}
+    {showCardForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCardForm(false)}}><form className="modal" onSubmit={saveBoardCard}><div className="modal-head"><div><div className="eyebrow">КАРТОЧКА ДОСКИ</div><h2>{editingCardId?"Изменить карточку":"Новая карточка"}</h2></div><button type="button" className="close-btn" onClick={()=>setShowCardForm(false)}><X/></button></div><label>Название<input autoFocus required value={cardTitle} onChange={e=>setCardTitle(e.target.value)} placeholder="Что нужно сделать?"/></label><label>Описание<textarea value={cardDescription} onChange={e=>setCardDescription(e.target.value)} placeholder="Подробности, заметки, ссылки…" rows={3}/></label><label>Связать с задачей планнера<select value={cardTaskId} onChange={e=>setCardTaskId(e.target.value)}><option value="">Без привязки</option>{tasks.map(task=><option key={task.id} value={task.id}>{task.title} · {new Date(task.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</option>)}</select></label><p className="board-modal-note">Связанная задача остаётся в общем списке и календаре. Карточка показывает её срок и не создаёт дубликат.</p><button className="primary-btn submit-btn" type="submit" disabled={boardBusy}><Pencil size={17}/> Сохранить карточку</button></form></div>}
     {showForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false)}}><form className="modal" onSubmit={addTask}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ДЕЛО</div><h2>Добавить задачу</h2></div><button type="button" className="close-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>Название задачи<input autoFocus required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Например, прочитать 20 страниц"/></label><div className="form-grid"><label>Дата<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Время<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><div className="form-grid"><label>Категория<select value={category} onChange={e=>setCategory(e.target.value)}>{["Личное","Работа","Обучение","Семья","Здоровье","Другое"].map(x=><option key={x}>{x}</option>)}</select></label><label>Приоритет<select value={priority} onChange={e=>setPriority(e.target.value as Task["priority"])}>{["Низкий","Средний","Высокий"].map(x=><option key={x}>{x}</option>)}</select></label></div><button className="primary-btn submit-btn" type="submit"><Plus size={18}/> Сохранить задачу</button></form></div>}
   </div>;
 }
