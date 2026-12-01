@@ -7,11 +7,18 @@
 function doGet() {
   try {
     const calendar = CalendarApp.getDefaultCalendar();
+    const plannerUrl = 'https://vishnevidragon-png.github.io/my-planner/';
+    const account = escapeHtml_(Session.getActiveUser().getEmail() || 'Google аккаунт');
     return HtmlService.createHtmlOutput(
-      '<main style="font:16px Arial,sans-serif;max-width:560px;margin:60px auto;padding:24px;line-height:1.5">' +
+      '<!doctype html><html><head><meta charset="utf-8">' +
+      '<meta http-equiv="refresh" content="3;url=' + plannerUrl + '">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+      '<body><main style="font:16px Arial,sans-serif;max-width:560px;margin:60px auto;padding:24px;line-height:1.5">' +
       '<h2>My Planner подключён к Google Calendar</h2>' +
-      '<p>Доступ к календарю подтверждён для аккаунта: <b>' + escapeHtml_(Session.getActiveUser().getEmail() || 'Google аккаунт') + '</b>.</p>' +
-      '<p>Теперь вернись в My Planner и нажми «Перенести задачи».</p></main>'
+      '<p>Доступ к календарю подтверждён для аккаунта: <b>' + account + '</b>.</p>' +
+      '<p>Через 3 секунды вернём тебя в планер.</p>' +
+      '<p><a href="' + plannerUrl + '" style="display:inline-block;padding:12px 18px;background:#333;color:#fff;text-decoration:none;border-radius:8px">Вернуться в планер</a></p>' +
+      '</main></body></html>'
     ).setTitle('My Planner — подключение');
   } catch (err) {
     return HtmlService.createHtmlOutput(
@@ -39,7 +46,7 @@ function doPost(e) {
 
     tasks.forEach(function(task) {
       try {
-        if (!task.id || !task.title || !/^\d{4}-\d{2}-\d{2}$/.test(task.date) || !/^\d{2}:\d{2}$/.test(task.time)) {
+        if (!task.id || !task.title || !/^\\d{4}-\\d{2}-\\d{2}$/.test(task.date) || !/^\\d{2}:\\d{2}$/.test(task.time)) {
           throw new Error('Некорректные данные задачи.');
         }
         const start = Utilities.parseDate(task.date + ' ' + task.time, timezone, 'yyyy-MM-dd HH:mm');
@@ -52,7 +59,7 @@ function doPost(e) {
           'Категория: ' + (task.category || 'Другое'),
           'Приоритет: ' + (task.priority || 'Средний'),
           'Статус: ' + (task.done ? 'Выполнено' : 'Активно')
-        ].join('\n');
+        ].join('\\n');
 
         if (event) {
           event.setTitle(String(task.title));
