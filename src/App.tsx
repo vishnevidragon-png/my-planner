@@ -36,7 +36,7 @@ export default function App() {
   const [priority, setPriority] = useState<Task["priority"]>("Средний");
   const [filter, setFilter] = useState("Все");
   const [profileName, setProfileName] = useState("");
-  const [theme, setTheme] = useState<"light" | "dark">(() => (localStorage.getItem("my-planner-theme") as "light" | "dark") || "dark");
+  const [theme, setTheme] = useState<"light" | "dark">(() => (localStorage.getItem("my-planner-theme-v2") as "light" | "dark") || "dark");
   const encouragementPhrase = "У тебя всё получится!";
   const [encouragementText, setEncouragementText] = useState("");
 
@@ -70,7 +70,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("my-planner-theme", theme);
+    localStorage.setItem("my-planner-theme-v2", theme);
   }, [theme]);
 
   useEffect(() => {
