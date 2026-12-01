@@ -1,4 +1,4 @@
-# My Planner
+# Мой Планнер
 
 Яркий адаптивный веб-планировщик на React + TypeScript + Vite.
 
