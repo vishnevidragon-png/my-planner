@@ -145,3 +145,21 @@ revoke all on function public.accept_planner_board_invites() from public;
 grant execute on function public.accept_planner_board_invites() to authenticated;
 revoke all on function public.remove_planner_board_member(uuid) from public;
 grant execute on function public.remove_planner_board_member(uuid) to authenticated;
+
+create or replace function public.prevent_planner_board_owner_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.user_id <> old.user_id then
+    raise exception 'Владельца доски нельзя изменить';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists planner_board_owner_immutable on public.planner_boards;
+create trigger planner_board_owner_immutable
+  before update of user_id on public.planner_boards
+  for each row execute function public.prevent_planner_board_owner_change();
