@@ -4,7 +4,7 @@ import { supabase } from "./lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
 type Task = { id: string; title: string; date: string; time: string; category: string; priority: "Низкий" | "Средний" | "Высокий"; done: boolean };
-type BoardCard = { id: string; title: string; description: string; taskId?: string; dueDate?: string; dueTime?: string; assigneeId?: string };
+type BoardCard = { id: string; title: string; description: string; taskId?: string; dueDate?: string; dueTime?: string; assigneeId?: string; done?: boolean };
 type BoardColumn = { id: string; title: string; cards: BoardCard[] };
 type PlannerBoard = { id: string; ownerId: string; title: string; description: string; accent: string; columns: BoardColumn[] };
 type BoardMember = { id: string; board_id: string; user_id: string | null; email: string; status: "pending" | "active" };
@@ -355,6 +355,22 @@ export default function App() {
     const updated={...board,columns:[...board.columns,{id:crypto.randomUUID(),title:newColumnTitle.trim(),cards:[]}]};
     if(await persistBoard(updated)) setNewColumnTitle("");
   }
+  async function toggleBoardCardDone(columnId:string, cardId:string) {
+    const board=boards.find(b=>b.id===selectedBoardId); if(!board) return;
+    const sourceColumn=board.columns.find(col=>col.id===columnId);
+    const sourceCard=sourceColumn?.cards.find(card=>card.id===cardId);
+    if(!sourceColumn || !sourceCard) return;
+    const nextDone=!sourceCard.done;
+    const targetColumn=nextDone
+      ? board.columns.find(col=>col.title.trim().toLocaleLowerCase("ru-RU")==="готово")
+      : (board.columns.find(col=>col.title.trim().toLocaleLowerCase("ru-RU")==="в работе") || board.columns.find(col=>col.title.trim().toLocaleLowerCase("ru-RU")!=="готово"));
+    const updated={...board,columns:board.columns.map(col=>({...col,cards:col.id===columnId
+      ? col.cards.filter(card=>card.id!==cardId)
+      : col.cards})).map(col=>col.id===(targetColumn?.id || columnId)
+        ? {...col,cards:[...col.cards,{...sourceCard,done:nextDone}]}
+        : col)};
+    await persistBoard(updated);
+  }
   async function moveBoardCard(targetColumnId:string) {
     const board=boards.find(b=>b.id===selectedBoardId); if(!board || !draggedCardId) return;
     let moving:BoardCard|undefined;
@@ -475,7 +491,7 @@ export default function App() {
           {(()=>{const board=boards.find(b=>b.id===selectedBoardId);if(!board)return null;return <div className="board-workspace"><div className="board-heading"><div><div className="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div><h3>{board.title}</h3>{board.description&&<p>{board.description}</p>}<div className="board-members-strip"><span className="board-member-pill owner">{"Владелец доски"}</span>{boardMembers.map(member=><span className={`board-member-pill ${member.status==="pending"?"pending":""}`} key={member.id} title={member.email}>{member.email}{member.status==="pending"?" · ожидает входа":""}{board.ownerId===user?.id&&<button type="button" onClick={()=>removeBoardMember(member.id)} aria-label={`Удалить ${member.email}`}>×</button>}</span>)}</div></div><div className="board-heading-actions">{board.ownerId===user?.id&&<><button className="board-invite-btn" onClick={()=>setShowInviteForm(true)}><Mail size={15}/> Пригласить</button><button className="board-delete-btn" onClick={()=>deleteBoard(board.id)} title="Удалить доску"><Trash2 size={16}/></button></>}</div></div>
             <div className="kanban-scroll"><div className="kanban-board">{board.columns.map(column=><div className="kanban-column" key={column.id} onDragOver={e=>e.preventDefault()} onDrop={()=>moveBoardCard(column.id)}>
               <div className="kanban-column-head"><div><b>{column.title}</b><span>{column.cards.length}</span></div><div className="kanban-column-actions"><button onClick={()=>renameBoardColumn(column.id)} title="Переименовать колонку"><Pencil size={13}/></button><button onClick={()=>deleteBoardColumn(column.id)} title="Удалить колонку"><Trash2 size={13}/></button><button onClick={()=>openNewCard(column.id)} aria-label="Добавить карточку"><Plus size={17}/></button></div></div>
-              <div className="kanban-cards">{column.cards.map(card=>{const linked=tasks.find(t=>t.id===card.taskId);return <article className="kanban-card" key={card.id} draggable onDragStart={()=>setDraggedCardId(card.id)} onDragEnd={()=>setDraggedCardId("")} onClick={()=>openEditCard(column.id,card)}><div className="kanban-card-top"><GripVertical size={14}/>{linked&&<span className="linked-task-label"><Link2 size={11}/> Задача</span>}</div><b>{card.title}</b>{card.description&&<p>{card.description}</p>}{card.dueDate&&<div className="kanban-card-due"><CalendarDays size={12}/><span>{new Date(card.dueDate+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})} · {card.dueTime || "12:00"}</span></div>}{card.assigneeId&&<div className="kanban-card-assignee"><UserRound size={12}/><span>{boardMembers.find(m=>m.user_id===card.assigneeId)?.email || (card.assigneeId===board.ownerId?"Владелец доски":"Участник")}</span></div>}{linked&&<div className="kanban-linked-task"><span>{linked.title}</span><small>{new Date(linked.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})} · {linked.time}</small></div>}</article>;})}</div>
+              <div className="kanban-cards">{column.cards.map(card=>{const linked=tasks.find(t=>t.id===card.taskId);return <article className={`kanban-card ${card.done?"is-complete":""}`} key={card.id} draggable onDragStart={()=>setDraggedCardId(card.id)} onDragEnd={()=>setDraggedCardId("")} onClick={()=>openEditCard(column.id,card)}><div className="kanban-card-top"><GripVertical size={14}/>{linked&&<span className="linked-task-label"><Link2 size={11}/> Задача</span>}</div><div className="kanban-card-title-row"><button type="button" className="kanban-card-check" onClick={e=>{e.stopPropagation();toggleBoardCardDone(column.id,card.id);}} aria-label={card.done?"Вернуть задачу в работу":"Отметить задачу выполненной"} title={card.done?"Вернуть в работу":"Отметить выполненной"}>{card.done?<CheckCircle2 size={19}/>:<Circle size={19}/>}</button><b>{card.title}</b></div>{card.description&&<p>{card.description}</p>}{card.dueDate&&<div className="kanban-card-due"><CalendarDays size={12}/><span>{new Date(card.dueDate+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})} · {card.dueTime || "12:00"}</span></div>}{card.assigneeId&&<div className="kanban-card-assignee"><UserRound size={12}/><span>{boardMembers.find(m=>m.user_id===card.assigneeId)?.email || (card.assigneeId===board.ownerId?"Владелец доски":"Участник")}</span></div>}{linked&&<div className="kanban-linked-task"><span>{linked.title}</span><small>{new Date(linked.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})} · {linked.time}</small></div>}</article>;})}</div>
               <button className="kanban-add-card" onClick={()=>openNewCard(column.id)}><Plus size={15}/> Добавить карточку</button>
             </div>)}
             <form className="kanban-add-column" onSubmit={e=>{e.preventDefault();addBoardColumn();}}><input value={newColumnTitle} onChange={e=>setNewColumnTitle(e.target.value)} placeholder="Название новой колонки"/><button type="submit" disabled={!newColumnTitle.trim()||boardBusy}><Plus size={16}/> Добавить</button></form>
