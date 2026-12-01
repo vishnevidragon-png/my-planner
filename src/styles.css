@@ -1792,3 +1792,40 @@ button:focus-visible,input:focus-visible,select:focus-visible {
   .kanban-add-column { width:252px; }
   .boards-empty { min-height:260px;padding:24px 17px; }
 }
+
+
+/* Shared boards: collaborators, deadlines and assignees */
+.board-heading{align-items:flex-start}
+.board-heading-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.board-invite-btn{
+  display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px;
+  border:1px solid var(--border);border-radius:11px;background:var(--surface-soft);
+  color:var(--text);font:700 11px 'DM Sans',sans-serif;cursor:pointer;transition:.2s
+}
+.board-invite-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.board-members-strip{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:13px}
+.board-member-pill{
+  display:inline-flex;align-items:center;gap:7px;max-width:250px;padding:6px 9px;
+  border:1px solid var(--border);border-radius:999px;background:var(--surface-soft);
+  color:var(--muted);font:600 10px 'DM Sans',sans-serif;overflow-wrap:anywhere
+}
+.board-member-pill.owner{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 28%,var(--border));color:var(--accent)}
+.board-member-pill.pending{border-style:dashed;color:var(--subtle)}
+.board-member-pill button{border:0;background:transparent;color:var(--subtle);font-size:15px;line-height:1;cursor:pointer;padding:0 1px}
+.kanban-card-due,.kanban-card-assignee{
+  display:flex;align-items:center;gap:7px;margin-top:10px;color:var(--muted);
+  font:600 10px 'JetBrains Mono',monospace
+}
+.kanban-card-assignee{font-family:'DM Sans',sans-serif;overflow-wrap:anywhere}
+.kanban-card-due svg,.kanban-card-assignee svg{flex:0 0 auto;color:var(--accent)}
+.modal textarea{
+  width:100%;resize:vertical;min-height:84px;padding:11px 12px;border:1px solid var(--border);
+  border-radius:12px;background:var(--surface-soft);color:var(--text);font:13px 'DM Sans',sans-serif
+}
+.modal input:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:650px){
+  .board-heading{gap:12px}
+  .board-heading-actions{gap:6px}
+  .board-invite-btn{height:35px;padding:0 9px;font-size:10px}
+  .board-member-pill{max-width:100%;font-size:9px}
+}
