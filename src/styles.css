@@ -622,3 +622,29 @@ body,.app-shell,.main{background:var(--page);color:var(--text)}
 @media(prefers-reduced-motion:reduce){
   .task-row,.stat-card,.welcome,.sidebar,.topbar,.task-list,.modal,.auth-card,.search,.mobile-tabbar,.theme-toggle{transition:none}
 }
+
+
+/* Encouragement message — closer to the welcome text, without decorative star */
+.welcome .typewriter-note {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 64px;
+  margin-top: 14px;
+  padding: 15px 24px;
+  transform: none;
+  font-size: 23px;
+  line-height: 1.3;
+  border-radius: 15px;
+}
+@media(max-width:650px) {
+  .welcome .typewriter-note {
+    width: fit-content;
+    min-height: 54px;
+    margin-top: 11px;
+    padding: 12px 17px;
+    font-size: 18px;
+  }
+}
