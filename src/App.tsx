@@ -151,9 +151,9 @@ export default function App() {
 
   if (!user) return <div className="auth-screen"><button className="theme-toggle auth-theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Включить тёмную тему" : "Включить светлую тему"}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}<span>{theme === "light" ? "Тёмная тема" : "Светлая тема"}</span></button><div className="auth-card">
     <div className="auth-brand"><div className="brand-icon"><Sparkles size={22}/></div><div><b>my planner</b><small>твой личный помощник</small></div></div>
-    <div className="eyebrow">{authMode === "login" ? "СНОВА РАДЫ ТЕБЯ ВИДЕТЬ" : "ТВОЁ ЛИЧНОЕ ПРОСТРАНСТВО"}</div>
-    <h1>{authMode === "login" ? "С возвращением!" : "Создай аккаунт"}</h1>
-    <p className="auth-subtitle">{authMode === "login" ? "Войди, чтобы открыть свои задачи и планы." : "Зарегистрируйся, чтобы хранить свои планы отдельно."}</p>
+    <div className="eyebrow">MY PLANNER · ТВОЁ ПРОСТРАНСТВО ДЛЯ ПЛАНОВ</div>
+    <h1>{authMode === "login" ? "Начни планировать своё время" : "Создай своё пространство"}</h1>
+    <p className="auth-subtitle">{authMode === "login" ? "Войди в аккаунт или создай новый, чтобы собирать планы и задачи в одном месте." : "Зарегистрируйся, чтобы сохранять задачи и возвращаться к своим планам с любого устройства."}</p>
     <form onSubmit={submitAuth} className="auth-form">
       {authMode === "signup" && <label><span><UserRound size={15}/> Как тебя зовут?</span><input value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Твоё имя" required/></label>}
       <label><span><Mail size={15}/> Электронная почта</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>
