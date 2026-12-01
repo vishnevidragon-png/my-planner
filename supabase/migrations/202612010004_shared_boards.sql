@@ -43,17 +43,20 @@ as $$
 $$;
 
 drop policy if exists "Users can view own planner boards" on public.planner_boards;
+drop policy if exists "Board owners and members can view planner boards" on public.planner_boards;
 create policy "Board owners and members can view planner boards"
   on public.planner_boards for select
   using (auth.uid() = user_id or public.is_planner_board_member(id));
 
 drop policy if exists "Users can update own planner boards" on public.planner_boards;
+drop policy if exists "Board owners and members can update planner boards" on public.planner_boards;
 create policy "Board owners and members can update planner boards"
   on public.planner_boards for update
   using (auth.uid() = user_id or public.is_planner_board_member(id))
   with check (auth.uid() = user_id or public.is_planner_board_member(id));
 
 drop policy if exists "Users can view own planner board memberships" on public.planner_board_members;
+drop policy if exists "Board owners and members can view memberships" on public.planner_board_members;
 create policy "Board owners and members can view memberships"
   on public.planner_board_members for select
   using (auth.uid() = user_id or public.is_planner_board_owner(board_id) or public.is_planner_board_member(board_id));
