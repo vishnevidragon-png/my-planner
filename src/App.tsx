@@ -20,8 +20,8 @@ export default function App() {
   const [authMessage, setAuthMessage] = useState("");
   const [authError, setAuthError] = useState("");
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [calendarConnected, setCalendarConnected] = useState(false);
-  const [calendarEmail, setCalendarEmail] = useState("");
+  const [calendarConnected, setCalendarConnected] = useState(() => !!localStorage.getItem("my-planner-gas-url"));
+  const [calendarEmail, setCalendarEmail] = useState(() => localStorage.getItem("my-planner-gas-url") ? "Google Calendar" : "");
   const [calendarBusy, setCalendarBusy] = useState(false);
   const [calendarMessage, setCalendarMessage] = useState("");
   const [active, setActive] = useState("Сегодня");
@@ -107,22 +107,10 @@ export default function App() {
   }, [user]);
 
   useEffect(() => {
-    if (!user) { setCalendarConnected(false); setCalendarEmail(""); return; }
-    const params = new URLSearchParams(window.location.search);
-    const result = params.get("google_calendar");
-    if (result === "connected") setCalendarMessage("Google Calendar подключён. Теперь можно переносить задачи.");
-    if (result === "error") setCalendarMessage(params.get("message") || "Не удалось подключить Google Calendar.");
-    if (result) {
-      params.delete("google_calendar");
-      params.delete("message");
-      const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
-      window.history.replaceState({}, "", cleanUrl);
-    }
-    supabase.functions.invoke("google-calendar", { body: { action: "status" } }).then(({ data, error }) => {
-      if (error) { setCalendarMessage("Не удалось проверить подключение Google Calendar."); return; }
-      setCalendarConnected(!!data?.connected);
-      setCalendarEmail(data?.email || "");
-    });
+    if (!user) return;
+    const scriptUrl = localStorage.getItem("my-planner-gas-url");
+    setCalendarConnected(!!scriptUrl);
+    setCalendarEmail(scriptUrl ? "Google Calendar" : "");
   }, [user]);
 
   const now = new Date();
@@ -185,34 +173,57 @@ export default function App() {
     setTasks(prev => prev.filter(t => t.id !== id));
   }
   async function connectGoogleCalendar() {
-    setCalendarBusy(true); setCalendarMessage("");
-    const { data, error } = await supabase.functions.invoke("google-calendar", { body: { action: "start" } });
-    setCalendarBusy(false);
-    if (error || !data?.url) { setCalendarMessage(data?.error || error?.message || "Не удалось начать подключение Google."); return; }
-    window.location.assign(data.url);
+    const current = localStorage.getItem("my-planner-gas-url") || "";
+    const scriptUrl = window.prompt("Вставь URL веб-приложения Google Apps Script (ссылка заканчивается на /exec):", current);
+    if (!scriptUrl) return;
+    const normalized = scriptUrl.trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(normalized)) {
+      setCalendarMessage("Проверь ссылку: она должна начинаться с https://script.google.com/macros/s/ и заканчиваться на /exec.");
+      return;
+    }
+    localStorage.setItem("my-planner-gas-url", normalized);
+    setCalendarConnected(true);
+    setCalendarEmail("Google Calendar");
+    setCalendarMessage("Открылось окно Google. Разреши доступ к календарю, затем вернись сюда.");
+    window.open(normalized, "_blank");
   }
   async function syncGoogleCalendar(taskIds?: string[]) {
-    if (!calendarConnected) { setCalendarMessage("Сначала подключи Google Calendar."); return; }
+    const scriptUrl = localStorage.getItem("my-planner-gas-url");
+    if (!scriptUrl) { setCalendarMessage("Сначала подключи Google Calendar."); return; }
+    const selectedTasks = taskIds ? tasks.filter(t => taskIds.includes(t.id)) : tasks;
+    if (!selectedTasks.length) { setCalendarMessage("Нет задач для переноса."); return; }
     setCalendarBusy(true); setCalendarMessage("");
-    const { data, error } = await supabase.functions.invoke("google-calendar", {
-      body: { action: "sync", ...(taskIds ? { taskIds } : {}), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }
-    });
+    const targetName = "myPlannerCalendarTransfer";
+    const popup = window.open("about:blank", targetName);
+    if (!popup) {
+      setCalendarBusy(false);
+      setCalendarMessage("Разреши всплывающие окна для My Planner и попробуй ещё раз.");
+      return;
+    }
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = scriptUrl;
+    form.target = targetName;
+    const payload = {
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      tasks: selectedTasks.map(t => ({ id: t.id, title: t.title, date: t.date, time: t.time, category: t.category, priority: t.priority, done: t.done }))
+    };
+    const field = document.createElement("input");
+    field.type = "hidden";
+    field.name = "payload";
+    field.value = JSON.stringify(payload);
+    form.appendChild(field);
+    document.body.appendChild(form);
+    form.submit();
+    form.remove();
     setCalendarBusy(false);
-    if (error) { setCalendarMessage(error.message || "Не удалось перенести задачи."); return; }
-    if (data?.error) { setCalendarMessage(data.error); return; }
-    const failed = data?.failures?.length || 0;
-    setCalendarMessage(failed
-      ? `Перенесено: ${data.synced} из ${data.total}. Ошибок: ${failed}. ${data.failures[0] || ""}`
-      : `Готово! Перенесено и обновлено задач: ${data?.synced || 0}. Повторный перенос не создаёт копии.`);
+    setCalendarMessage("Задачи отправлены в Google. Результат появится в открывшемся окне.");
   }
   async function disconnectGoogleCalendar() {
-    if (!window.confirm("Отключить Google Calendar от My Planner?")) return;
-    setCalendarBusy(true);
-    const { error } = await supabase.functions.invoke("google-calendar", { body: { action: "disconnect" } });
-    setCalendarBusy(false);
-    if (error) { setCalendarMessage(error.message); return; }
+    if (!window.confirm("Отключить Google Calendar от My Planner на этом устройстве?")) return;
+    localStorage.removeItem("my-planner-gas-url");
     setCalendarConnected(false); setCalendarEmail("");
-    setCalendarMessage("Google Calendar отключён.");
+    setCalendarMessage("Подключение удалено. События, которые уже перенесены, останутся в Google Calendar.");
   }
 
   if (authLoading) return <div className="auth-screen"><div className="auth-card"><div className="brand-icon"><CalendarCheck2 size={21}/></div><h1>My Planner</h1><p>Загружаем твоё пространство…</p></div></div>;
