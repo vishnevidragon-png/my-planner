@@ -8,7 +8,7 @@ type BoardCard = { id: string; title: string; description: string; taskId?: stri
 type BoardColumn = { id: string; title: string; cards: BoardCard[] };
 type PlannerBoard = { id: string; ownerId: string; title: string; description: string; accent: string; columns: BoardColumn[] };
 type BoardMember = { id: string; board_id: string; user_id: string | null; email: string; status: "pending" | "active" };
-type NotificationPreferences = { in_app_enabled: boolean; email_enabled: boolean; push_enabled: boolean; google_calendar_enabled: boolean; default_reminder_minutes: number };
+type NotificationPreferences = { in_app_enabled: boolean; email_enabled: boolean; push_enabled: boolean; google_calendar_enabled: boolean; default_reminder_minutes: number; time_zone: string };
 type PlannerNotification = { id: string; title: string; body: string; notification_type: "reminder" | "overdue" | "system"; source_type: "task" | "board_card" | null; due_at: string | null; read_at: string | null; created_at: string };
 const today = new Date().toLocaleDateString("en-CA");
 const dateLabel = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
@@ -69,7 +69,7 @@ export default function App() {
   const [editingCardId, setEditingCardId] = useState("");
   const [draggedCardId, setDraggedCardId] = useState("");
   const [newColumnTitle, setNewColumnTitle] = useState("");
-  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({ in_app_enabled:true, email_enabled:false, push_enabled:false, google_calendar_enabled:true, default_reminder_minutes:60 });
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({ in_app_enabled:true, email_enabled:false, push_enabled:false, google_calendar_enabled:true, default_reminder_minutes:60, time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
   const [notifications, setNotifications] = useState<PlannerNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationSaving, setNotificationSaving] = useState(false);
@@ -247,7 +247,7 @@ export default function App() {
       ]);
       if (!activeRequest) return;
       if (prefsResult.error) setAuthError("Не удалось загрузить настройки уведомлений: " + prefsResult.error.message);
-      else if (prefsResult.data) setNotificationPrefs(prefsResult.data as NotificationPreferences);
+      else if (prefsResult.data) setNotificationPrefs({ ...(prefsResult.data as NotificationPreferences), time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
       if (inboxResult.error) setAuthError("Не удалось загрузить уведомления: " + inboxResult.error.message);
       else setNotifications((inboxResult.data ?? []) as PlannerNotification[]);
       setNotificationsLoading(false);
@@ -281,7 +281,7 @@ export default function App() {
   async function saveNotificationPreferences() {
     if (!user) return;
     setNotificationSaving(true); setNotificationMessage("");
-    const { error } = await supabase.from("user_notification_preferences").upsert({ user_id:user.id, ...notificationPrefs, updated_at:new Date().toISOString() });
+    const { error } = await supabase.from("user_notification_preferences").upsert({ user_id:user.id, ...notificationPrefs, time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", updated_at:new Date().toISOString() });
     setNotificationSaving(false);
     if (error) { setNotificationMessage("Не удалось сохранить настройки: " + error.message); return; }
     setNotificationMessage("Настройки уведомлений сохранены.");
