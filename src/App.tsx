@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X, LogOut, Mail, Lock, UserRound, Sun, Moon } from "lucide-react";
+import { CalendarDays, CalendarCheck2, CheckCircle2, Circle, Clock3, LayoutDashboard, ListTodo, Plus, Search, Sparkles, Target, Trash2, X, LogOut, Mail, Lock, UserRound, Sun, Moon } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
@@ -147,10 +147,10 @@ export default function App() {
     setTasks(prev => prev.filter(t => t.id !== id));
   }
 
-  if (authLoading) return <div className="auth-screen"><div className="auth-card"><div className="brand-icon"><Sparkles size={21}/></div><h1>My Planner</h1><p>Загружаем твоё пространство…</p></div></div>;
+  if (authLoading) return <div className="auth-screen"><div className="auth-card"><div className="brand-icon"><CalendarCheck2 size={21}/></div><h1>My Planner</h1><p>Загружаем твоё пространство…</p></div></div>;
 
   if (!user) return <div className="auth-screen"><button className="theme-toggle auth-theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Включить тёмную тему" : "Включить светлую тему"}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}<span>{theme === "light" ? "Тёмная тема" : "Светлая тема"}</span></button><div className="auth-card">
-    <div className="auth-brand"><div className="brand-icon"><Sparkles size={22}/></div><div><b>my planner</b><small>твой личный помощник</small></div></div>
+    <div className="auth-brand"><div className="brand-icon"><CalendarCheck2 size={22}/></div><div><b>my planner</b><small>твой личный помощник</small></div></div>
     <div className="eyebrow">MY PLANNER · ТВОЁ ПРОСТРАНСТВО ДЛЯ ПЛАНОВ</div>
     <h1>{authMode === "login" ? "Начни планировать своё время" : "Создай своё пространство"}</h1>
     <p className="auth-subtitle">{authMode === "login" ? "Войди в аккаунт или создай новый, чтобы собирать планы и задачи в одном месте." : "Зарегистрируйся, чтобы сохранять задачи и возвращаться к своим планам с любого устройства."}</p>
@@ -170,7 +170,7 @@ export default function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><div className="brand-icon"><Sparkles size={21}/></div><div><b>my planner</b><small>твой личный помощник</small></div></div>
+      <div className="brand"><div className="brand-icon"><CalendarCheck2 size={21}/></div><div><b>my planner</b><small>твой личный помощник</small></div></div>
       <div className="nav-caption">МЕНЮ</div>
       {[{name:"Сегодня",icon:<LayoutDashboard size={18}/>},{name:"Все задачи",icon:<ListTodo size={18}/>},{name:"Запланировано",icon:<CalendarDays size={18}/>},{name:"Цели",icon:<Target size={18}/>}].map(item=><button key={item.name} className={`nav-item ${active===item.name?"selected":""}`} onClick={()=>setActive(item.name)}>{item.icon}{item.name}{item.name==="Сегодня"&&<span className="nav-count">{todayTasks.length}</span>}</button>)}
       <div className="sidebar-bottom"><div className="mini-card"><div className="mini-icon"><Sparkles size={17}/></div><b>Маленькие шаги — большие результаты</b><p>Планируй в своём ритме и отмечай каждый успех.</p></div><div className="profile"><div className="avatar">{(profileName[0]||"П").toUpperCase()}</div><div className="profile-details"><b>{profileName}</b><small>{user.email}</small></div><button className="logout-btn" onClick={logout} title="Выйти из аккаунта" aria-label="Выйти из аккаунта"><LogOut size={17}/></button></div></div>
