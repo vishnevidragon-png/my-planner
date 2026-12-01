@@ -732,3 +732,15 @@ body,.app-shell,.main{background:var(--page);color:var(--text)}
  .google-calendar-info{padding:12px;gap:9px}
  .google-calendar-info p{font-size:10px}
 }
+
+
+/* Google Calendar connection and sync controls */
+.google-calendar-info{align-items:flex-start}
+.google-calendar-copy{min-width:0;flex:1}
+.google-calendar-message{display:block;margin-top:8px;color:var(--accent);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.google-calendar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.calendar-sync-btn,.calendar-disconnect-btn{border:0;border-radius:9px;padding:9px 13px;background:linear-gradient(135deg,#b89567,#967044);color:#fff;font:700 11px 'DM Sans';cursor:pointer}
+.calendar-sync-btn.secondary{background:var(--accent-soft);color:var(--accent)}
+.calendar-disconnect-btn{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.calendar-sync-btn:disabled,.calendar-disconnect-btn:disabled{opacity:.55;cursor:wait}
+@media(max-width:650px){.google-calendar-info{align-items:flex-start}.google-calendar-actions{gap:6px}.calendar-sync-btn,.calendar-disconnect-btn{font-size:10px;padding:9px 10px}}
