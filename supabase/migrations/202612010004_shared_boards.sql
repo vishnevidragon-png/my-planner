@@ -56,7 +56,7 @@ create policy "Board owners and members can update planner boards"
 drop policy if exists "Users can view own planner board memberships" on public.planner_board_members;
 create policy "Board owners and members can view memberships"
   on public.planner_board_members for select
-  using (auth.uid() = user_id or public.is_planner_board_owner(board_id));
+  using (auth.uid() = user_id or public.is_planner_board_owner(board_id) or public.is_planner_board_member(board_id));
 
 drop policy if exists "Users can create own planner board memberships" on public.planner_board_members;
 drop policy if exists "Users can update own planner board memberships" on public.planner_board_members;
