@@ -177,13 +177,20 @@ export default function App() {
     if (!token) return;
     let cancelled = false;
     (async () => {
-      const { error } = await supabase.rpc("accept_planner_board_invite", { p_token: token });
+      const { data: invitedBoardId, error } = await supabase.rpc("accept_planner_board_invite", { p_token: token });
       if (cancelled) return;
       if (error) { setAuthError("Не удалось принять приглашение: " + error.message); return; }
       sessionStorage.removeItem("my-planner-invite-token");
       params.delete("invite");
       const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
       window.history.replaceState({}, document.title, cleanUrl);
+      const { data: boardRows, error: boardLoadError } = await supabase.from("planner_boards").select("id,user_id,title,description,accent,columns").order("created_at");
+      if (boardLoadError) setAuthError("Приглашение принято, но не удалось обновить список досок: " + boardLoadError.message);
+      else {
+        const loaded = (boardRows ?? []).map((b: any) => ({ id:b.id, ownerId:b.user_id, title:b.title, description:b.description || "", accent:b.accent || "violet", columns:Array.isArray(b.columns) ? b.columns : [] })) as PlannerBoard[];
+        setBoards(loaded);
+        setSelectedBoardId(String(invitedBoardId || ""));
+      }
       setAuthMessage("Приглашение принято! Доска теперь доступна в разделе «Доски».");
       setActive("Доски");
     })();
