@@ -25,4 +25,4 @@ jobs:
       - name: Deploy Google Calendar function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy google-calendar --project-ref tqpbemeafcuoihgojdwq
+        run: supabase functions deploy google-calendar --project-ref tqpbemeafcuoihgojdwq --yes
