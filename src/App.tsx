@@ -54,6 +54,7 @@ export default function App() {
   const [showInviteForm, setShowInviteForm] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteShareLink, setInviteShareLink] = useState("");
   const [showCardForm, setShowCardForm] = useState(false);
   const [cardColumnId, setCardColumnId] = useState("");
   const [cardTitle, setCardTitle] = useState("");
@@ -98,6 +99,11 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("my-planner-theme-v2", theme);
   }, [theme]);
+
+  useEffect(() => {
+    const inviteToken = new URLSearchParams(window.location.search).get("invite");
+    if (inviteToken) sessionStorage.setItem("my-planner-invite-token", inviteToken);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -165,11 +171,30 @@ export default function App() {
   }, [user]);
 
   useEffect(() => {
+    if (!user) return;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("invite") || sessionStorage.getItem("my-planner-invite-token");
+    if (!token) return;
+    let cancelled = false;
+    (async () => {
+      const { error } = await supabase.rpc("accept_planner_board_invite", { p_token: token });
+      if (cancelled) return;
+      if (error) { setAuthError("Не удалось принять приглашение: " + error.message); return; }
+      sessionStorage.removeItem("my-planner-invite-token");
+      params.delete("invite");
+      const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+      window.history.replaceState({}, document.title, cleanUrl);
+      setAuthMessage("Приглашение принято! Доска теперь доступна в разделе «Доски».");
+      setActive("Доски");
+    })();
+    return () => { cancelled = true; };
+  }, [user]);
+
+  useEffect(() => {
     if (!user) { setBoards([]); setSelectedBoardId(""); setBoardMembers([]); return; }
     let activeRequest = true;
     setBoardsLoading(true);
     const loadBoards = async () => {
-      await supabase.rpc("accept_planner_board_invites");
       const { data, error } = await supabase.from("planner_boards").select("id,user_id,title,description,accent,columns").order("created_at");
       if (!activeRequest) return;
       if (error) setAuthError("Не удалось загрузить доски: " + error.message);
@@ -232,7 +257,9 @@ export default function App() {
   }
   async function googleLogin() {
     setAuthError(""); setAuthMessage("");
-    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/my-planner/" } });
+    const inviteToken = sessionStorage.getItem("my-planner-invite-token") || new URLSearchParams(window.location.search).get("invite");
+    const redirectTo = window.location.origin + "/my-planner/" + (inviteToken ? "?invite=" + encodeURIComponent(inviteToken) : "");
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
     if (error) setAuthError(error.message);
   }
   async function logout() { await supabase.auth.signOut(); setTasks([]); setActive("Сегодня"); }
@@ -285,9 +312,11 @@ export default function App() {
     setInviteBusy(true);
     const { data, error } = await supabase.rpc("invite_planner_board_member", { p_board_id:selectedBoardId, p_email:inviteEmail.trim() });
     setInviteBusy(false);
-    if (error) { setAuthError("Не удалось пригласить участника: " + error.message); return; }
-    setInviteEmail(""); setShowInviteForm(false);
-    setAuthMessage(data === "pending" ? "Адрес добавлен. Доступ активируется после регистрации с этой почтой." : "Участник добавлен на доску.");
+    if (error) { setAuthError("Не удалось создать приглашение: " + error.message); return; }
+    const token = String(data || "");
+    if (!token) { setAuthError("Ссылка приглашения не была создана. Попробуй ещё раз."); return; }
+    setInviteShareLink(window.location.origin + "/my-planner/?invite=" + encodeURIComponent(token));
+    setInviteEmail("");
     const { data: members } = await supabase.from("planner_board_members").select("id,board_id,user_id,email,status").eq("board_id", selectedBoardId).order("created_at");
     setBoardMembers((members ?? []) as BoardMember[]);
   }
@@ -454,7 +483,7 @@ export default function App() {
     </main>
     <nav className="mobile-tabbar" aria-label="Основная навигация">{[{name:"Сегодня",icon:<LayoutDashboard size={20}/>},{name:"Все задачи",icon:<ListTodo size={20}/>},{name:"Добавить",icon:<Plus size={22}/>},{name:"Календарь",icon:<CalendarRange size={20}/>},{name:"Пропущенные",icon:<AlarmClock size={20}/>}].map(item=><button key={item.name} className={`mobile-tab ${active===item.name?"tab-active":""} ${item.name==="Добавить"?"tab-create":""}`} onClick={()=>item.name==="Добавить"?setShowForm(true):setActive(item.name)} aria-label={item.name}><span className="tab-icon">{item.icon}</span><small>{item.name==="Календарь"?"Календарь":item.name==="Все задачи"?"Задачи":item.name==="Добавить"?"":item.name==="Пропущенные"?"Пропущено":item.name}</small></button>)}</nav>
     {showBoardForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowBoardForm(false)}}><form className="modal" onSubmit={createBoard}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ПРОСТРАНСТВО</div><h2>Создать доску</h2></div><button type="button" className="close-btn" onClick={()=>setShowBoardForm(false)}><X/></button></div><label>Название доски<input autoFocus required value={boardTitle} onChange={e=>setBoardTitle(e.target.value)} placeholder="Например, Мой проект"/></label><label>Описание<input value={boardDescription} onChange={e=>setBoardDescription(e.target.value)} placeholder="Для чего эта доска?"/></label><p className="board-modal-note">Добавим три стартовые колонки: «Идеи», «В работе» и «Готово». Их можно будет дополнять.</p><button className="primary-btn submit-btn" type="submit" disabled={boardBusy}><Plus size={18}/> Создать доску</button></form></div>}
-    {showInviteForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowInviteForm(false)}}><form className="modal" onSubmit={inviteBoardMember}><div className="modal-head"><div><div className="eyebrow">СОВМЕСТНАЯ РАБОТА</div><h2>Пригласить участника</h2></div><button type="button" className="close-btn" onClick={()=>setShowInviteForm(false)}><X/></button></div><label>Email участника<input autoFocus required type="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="name@example.com"/></label><p className="board-modal-note">Если аккаунт уже зарегистрирован — участник сразу получит доступ. Если нет, приглашение будет ждать регистрации с этим email.</p><button className="primary-btn submit-btn" type="submit" disabled={inviteBusy || !inviteEmail.trim()}><Mail size={17}/>{inviteBusy?"Добавляем…":"Добавить на доску"}</button></form></div>}
+    {showInviteForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget){setShowInviteForm(false);setInviteShareLink("");}}}><form className="modal" onSubmit={inviteBoardMember}><div className="modal-head"><div><div className="eyebrow">СОВМЕСТНАЯ РАБОТА</div><h2>{inviteShareLink?"Приглашение готово":"Пригласить участника"}</h2></div><button type="button" className="close-btn" onClick={()=>{setShowInviteForm(false);setInviteShareLink("");}}><X/></button></div>{inviteShareLink ? <><p className="board-modal-note">Скопируй ссылку и отправь её участнику. Она действует 7 дней, используется один раз и откроет доску только после входа с указанным email.</p><label>Персональная ссылка<input readOnly value={inviteShareLink} onFocus={e=>e.currentTarget.select()}/></label><button type="button" className="primary-btn submit-btn" onClick={()=>{navigator.clipboard.writeText(inviteShareLink);setAuthMessage("Ссылка приглашения скопирована.");}}><Link2 size={17}/> Скопировать ссылку</button></> : <><label>Email участника<input autoFocus required type="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="name@example.com"/></label><p className="board-modal-note">Приглашение будет привязано к этому email. Участник должен открыть ссылку и войти в My Planner именно с указанным адресом Google или почты.</p><button className="primary-btn submit-btn" type="submit" disabled={inviteBusy || !inviteEmail.trim()}><Mail size={17}/>{inviteBusy?"Создаём ссылку…":"Создать приглашение"}</button></>}</form></div>}
     {showCardForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCardForm(false)}}><form className="modal" onSubmit={saveBoardCard}><div className="modal-head"><div><div className="eyebrow">КАРТОЧКА ДОСКИ</div><h2>{editingCardId?"Изменить карточку":"Новая карточка"}</h2></div><button type="button" className="close-btn" onClick={()=>setShowCardForm(false)}><X/></button></div><label>Название<input autoFocus required value={cardTitle} onChange={e=>setCardTitle(e.target.value)} placeholder="Что нужно сделать?"/></label><label>Описание<textarea value={cardDescription} onChange={e=>setCardDescription(e.target.value)} placeholder="Подробности, заметки, ссылки…" rows={3}/></label><div className="form-grid"><label>Срок выполнения<input type="date" value={cardDueDate} onChange={e=>setCardDueDate(e.target.value)}/></label><label>Время<input type="time" value={cardDueTime} onChange={e=>setCardDueTime(e.target.value)} disabled={!cardDueDate}/></label></div><label>Ответственный<select value={cardAssigneeId} onChange={e=>setCardAssigneeId(e.target.value)}><option value="">Не назначен</option><option value={activeBoard?.ownerId || ""}>Владелец доски</option>{boardMembers.filter(m=>m.status==="active"&&m.user_id).map(member=><option key={member.id} value={member.user_id!}>{member.email}</option>)}</select></label><label>Связать с задачей планнера<select value={cardTaskId} onChange={e=>setCardTaskId(e.target.value)}><option value="">Без привязки</option>{tasks.map(task=><option key={task.id} value={task.id}>{task.title} · {new Date(task.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</option>)}</select></label><p className="board-modal-note">Срок карточки и срок связанной задачи хранятся отдельно. Личные задачи других участников не открываются.</p><div className="board-modal-actions">{editingCardId&&<button type="button" className="board-card-delete" onClick={deleteBoardCard}>Удалить карточку</button>}<button className="primary-btn submit-btn" type="submit" disabled={boardBusy}><Pencil size={17}/> Сохранить карточку</button></div></form></div>}
     {showForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false)}}><form className="modal" onSubmit={addTask}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ДЕЛО</div><h2>Добавить задачу</h2></div><button type="button" className="close-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>Название задачи<input autoFocus required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Например, прочитать 20 страниц"/></label><div className="form-grid"><label>Дата<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Время<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><div className="form-grid"><label>Категория<select value={category} onChange={e=>setCategory(e.target.value)}>{["Личное","Работа","Обучение","Семья","Здоровье","Другое"].map(x=><option key={x}>{x}</option>)}</select></label><label>Приоритет<select value={priority} onChange={e=>setPriority(e.target.value as Task["priority"])}>{["Низкий","Средний","Высокий"].map(x=><option key={x}>{x}</option>)}</select></label></div><button className="primary-btn submit-btn" type="submit"><Plus size={18}/> Сохранить задачу</button></form></div>}
   </div>;
