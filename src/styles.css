@@ -1829,3 +1829,174 @@ button:focus-visible,input:focus-visible,select:focus-visible {
   .board-invite-btn{height:35px;padding:0 9px;font-size:10px}
   .board-member-pill{max-width:100%;font-size:9px}
 }
+
+
+/* MOBILE NAVIGATION — full access to every planner section */
+.mobile-more-backdrop{
+  display:none;
+}
+.mobile-more-menu{
+  display:none;
+}
+@media(max-width:650px){
+  .mobile-tabbar{
+    z-index:30;
+    height:70px;
+    padding:7px 6px;
+    gap:2px;
+  }
+  .mobile-tab{
+    flex:1 1 0;
+    min-width:0;
+    gap:4px;
+    font-size:9px;
+  }
+  .mobile-tab small{
+    display:block;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:9px;
+  }
+  .mobile-tab .tab-icon{
+    display:grid;
+    place-items:center;
+    height:22px;
+  }
+  .mobile-more-backdrop{
+    display:block;
+    position:fixed;
+    z-index:28;
+    inset:0;
+    border:0;
+    background:rgba(4,8,14,.28);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mobile-more-menu{
+    display:flex;
+    position:fixed;
+    z-index:31;
+    right:14px;
+    bottom:calc(91px + env(safe-area-inset-bottom));
+    width:min(270px,calc(100vw - 28px));
+    flex-direction:column;
+    gap:4px;
+    padding:13px;
+    border:1px solid var(--border);
+    border-radius:16px;
+    background:var(--surface);
+    box-shadow:0 18px 50px rgba(0,0,0,.28);
+  }
+  .mobile-more-title{
+    padding:5px 9px 9px;
+    color:var(--subtle);
+    font:800 10px 'Manrope',sans-serif;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .mobile-more-menu button{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    width:100%;
+    min-height:44px;
+    padding:0 10px;
+    border:0;
+    border-radius:10px;
+    background:transparent;
+    color:var(--text);
+    text-align:left;
+    font:650 12px 'Manrope',sans-serif;
+  }
+  .mobile-more-menu button:active{
+    background:var(--accent-soft);
+  }
+  .mobile-more-menu button span{
+    margin-left:auto;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .boards-section{
+    min-width:0;
+    overflow:hidden;
+  }
+  .boards-section>.section-heading{
+    align-items:center;
+    gap:10px;
+  }
+  .boards-section>.section-heading .primary-btn{
+    flex-shrink:0;
+    min-height:40px;
+    padding:0 11px;
+    font-size:10px;
+  }
+  .board-switcher{
+    margin-right:-16px;
+    padding:2px 16px 13px 1px;
+    scroll-snap-type:x proximity;
+    -webkit-overflow-scrolling:touch;
+  }
+  .board-chip{scroll-snap-align:start;min-height:39px;}
+  .board-workspace{
+    padding:14px 11px;
+    border-radius:13px;
+  }
+  .board-heading{
+    flex-direction:column;
+    align-items:stretch;
+  }
+  .board-heading-actions{
+    justify-content:flex-start;
+  }
+  .board-members-strip{
+    gap:6px;
+  }
+  .board-member-pill{
+    overflow-wrap:anywhere;
+  }
+  .kanban-scroll{
+    margin:0 -2px;
+    padding:0 1px 12px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-x pan-y;
+  }
+  .kanban-board{
+    gap:10px;
+    min-width:max-content;
+    padding-right:2px;
+  }
+  .kanban-column{
+    width:min(78vw,300px);
+    min-width: min(78vw,300px);
+    max-height:none;
+    scroll-snap-align:start;
+    touch-action:pan-y;
+  }
+  .kanban-card{
+    touch-action:pan-y;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .kanban-card-top{
+    min-height:24px;
+  }
+  .kanban-column-actions button,
+  .kanban-add-card,
+  .board-invite-btn,
+  .board-delete-btn{
+    min-height:38px;
+    min-width:38px;
+  }
+  .kanban-add-column{
+    width:min(78vw,300px);
+    min-width:min(78vw,300px);
+  }
+  .board-footnote{
+    line-height:1.6;
+    font-size:10px;
+  }
+}
