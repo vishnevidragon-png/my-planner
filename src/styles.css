@@ -2941,3 +2941,89 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
  :root[data-theme="light"] .welcome-banner:after{width:78%;background-position:72% center}
  :root[data-theme="light"] .welcome-banner:before{background:linear-gradient(90deg,rgba(247,245,238,.98) 0%,rgba(247,245,238,.88) 38%,rgba(247,245,238,.22) 76%,rgba(247,245,238,0) 100%)!important}
 }
+
+
+/* Final light-theme refinement: ivory canvas, evergreen accents, visible botanical photo */
+:root[data-theme="light"]{
+  --page:#f5f3ed;--surface:#fffefa;--surface-soft:#f8f6f0;--surface-raised:#eeece4;
+  --text:#202a24;--muted:#707b72;--subtle:#9ba399;--border:#e5e3da;
+  --accent:#2f704f;--accent-strong:#24583e;--accent-soft:#e7efe8;
+  --mp-bg:#f5f3ed;--mp-panel:#fffefa;--mp-panel-raised:#eeece4;
+  --mp-text:#202a24;--mp-muted:#707b72;--mp-line:#e5e3da;
+  --mp-accent:#2f704f;--mp-accent-soft:#e7efe8;
+}
+:root[data-theme="light"] body,
+:root[data-theme="light"] #root,
+:root[data-theme="light"] .app-shell,
+:root[data-theme="light"] .main{background:#f5f3ed!important;color:#202a24!important}
+:root[data-theme="light"] .sidebar{background:#fbfaf6!important;border-color:#e7e5dc!important}
+:root[data-theme="light"] .brand-icon{background:linear-gradient(145deg,#477966,#245b43)!important}
+:root[data-theme="light"] .brand b{color:#202a24!important}
+:root[data-theme="light"] .nav-item{color:#68756b!important}
+:root[data-theme="light"] .nav-item.selected{background:#e7efe8!important;color:#24583e!important}
+:root[data-theme="light"] .topbar{border-color:#e5e3da!important}
+:root[data-theme="light"] .primary-btn,
+:root[data-theme="light"] .calendar-sync-btn,
+:root[data-theme="light"] .auth-submit{background:linear-gradient(135deg,#347653,#24583e)!important;color:#fffefa!important;box-shadow:0 6px 16px rgba(36,88,62,.15)!important}
+:root[data-theme="light"] .text-btn{color:#2f704f!important}
+:root[data-theme="light"] .home-greeting{padding-top:16px;padding-bottom:18px}
+:root[data-theme="light"] .welcome-banner{
+  min-height:184px;background:#e8e8dd!important;border:1px solid #e1e4d9!important;
+  box-shadow:0 12px 28px rgba(39,58,43,.08)!important;isolation:isolate;
+}
+:root[data-theme="light"] .welcome-banner:after{
+  z-index:0!important;right:0!important;bottom:0!important;width:70%!important;height:100%!important;
+  background-image:url("./assets/botanical-light.webp")!important;background-repeat:no-repeat!important;
+  background-position:68% 48%!important;background-size:cover!important;opacity:1!important;
+}
+:root[data-theme="light"] .welcome-banner:before{
+  z-index:1!important;opacity:1!important;
+  background:linear-gradient(90deg,rgba(248,247,240,.98) 0%,rgba(248,247,240,.91) 29%,rgba(248,247,240,.60) 48%,rgba(248,247,240,.08) 78%,rgba(248,247,240,0) 100%)!important;
+}
+:root[data-theme="light"] .welcome-banner-copy{z-index:2!important}
+:root[data-theme="light"] .welcome-banner h1{color:#23352a!important;text-shadow:none!important}
+:root[data-theme="light"] .banner-stroke{border-color:#47765a!important}
+:root[data-theme="light"] .banner-arrow{z-index:3!important;background:#fffefa!important;color:#24583e!important;box-shadow:0 5px 16px rgba(26,52,37,.14)!important}
+:root[data-theme="light"] .home-section-heading h2{color:#202a24!important}
+:root[data-theme="light"] .home-section-heading span{color:#788278!important}
+:root[data-theme="light"] .home-section-heading svg{color:#347653!important}
+:root[data-theme="light"] .home-stats .stat-card{
+  background:#fffefa!important;border:1px solid #e7e5dc!important;
+  box-shadow:0 4px 14px rgba(39,58,43,.045)!important;color:#202a24!important;
+}
+:root[data-theme="light"] .home-stats .stat-top{color:#68766b!important}
+:root[data-theme="light"] .home-stats .stat-top svg{color:#347653!important}
+:root[data-theme="light"] .home-stats .stat-card strong{color:#202a24!important}
+:root[data-theme="light"] .home-stats .stat-card small{color:#788278!important}
+:root[data-theme="light"] .tasks-section{
+  margin-top:0!important;padding:0!important;background:transparent!important;
+  border:0!important;box-shadow:none!important;
+}
+:root[data-theme="light"] .tasks-section .section-heading h2{color:#202a24!important}
+:root[data-theme="light"] .tasks-section .eyebrow{color:#8b958b!important}
+:root[data-theme="light"] .tasks-section .task-list{background:transparent!important;border:0!important;box-shadow:none!important;gap:9px!important}
+:root[data-theme="light"] .tasks-section .task-row{
+  background:#fffefa!important;border:1px solid #e9e7df!important;border-radius:15px!important;
+  box-shadow:0 3px 12px rgba(39,58,43,.035)!important;
+}
+:root[data-theme="light"] .tasks-section .task-row:hover{background:#faf9f3!important;border-color:#cbd9ce!important}
+:root[data-theme="light"] .tasks-section .task-main>b{color:#26352b!important}
+:root[data-theme="light"] .tasks-section .category{background:#e8f0e8!important;color:#32694b!important}
+:root[data-theme="light"] .tasks-section .check-btn{color:#397b57!important}
+:root[data-theme="light"] .filters button.filter-active{background:#e7efe8!important;color:#24583e!important}
+:root[data-theme="light"] .search{background:#fffefa!important;border-color:#e5e3da!important}
+:root[data-theme="light"] .mobile-tabbar{background:rgba(255,254,250,.96)!important;border-color:#e7e5dc!important}
+:root[data-theme="light"] .mobile-tab{color:#778178!important}
+:root[data-theme="light"] .mobile-tab.tab-active{color:#24583e!important;background:#e7efe8!important}
+@media(max-width:650px){
+  :root[data-theme="light"] .home-greeting{padding:9px 3px 13px}
+  :root[data-theme="light"] .welcome-banner{min-height:160px!important;margin-bottom:17px!important;padding:21px 18px!important}
+  :root[data-theme="light"] .welcome-banner:after{width:77%!important;background-position:68% center!important}
+  :root[data-theme="light"] .welcome-banner:before{background:linear-gradient(90deg,rgba(248,247,240,.98) 0%,rgba(248,247,240,.88) 35%,rgba(248,247,240,.48) 56%,rgba(248,247,240,.04) 86%,transparent 100%)!important}
+  :root[data-theme="light"] .home-stats{gap:7px!important;margin-bottom:17px!important}
+  :root[data-theme="light"] .home-stats .stat-card{min-height:86px!important;padding:10px 8px!important}
+  :root[data-theme="light"] .home-stats .stat-top{font-size:7px!important}
+  :root[data-theme="light"] .home-stats .stat-card small{font-size:8px!important}
+  :root[data-theme="light"] .tasks-section{padding-bottom:18px!important}
+  :root[data-theme="light"] .mobile-tabbar{padding-bottom:env(safe-area-inset-bottom,0px)!important}
+}
