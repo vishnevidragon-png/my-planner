@@ -44,8 +44,6 @@ export default function App() {
   const [filter, setFilter] = useState("Все");
   const [profileName, setProfileName] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">(() => (localStorage.getItem("my-planner-theme-v2") as "light" | "dark") || "dark");
-  const encouragementPhrase = "У тебя всё получится!";
-  const [encouragementText, setEncouragementText] = useState("");
   const [boards, setBoards] = useState<PlannerBoard[]>([]);
   const [selectedBoardId, setSelectedBoardId] = useState("");
   const [boardsLoading, setBoardsLoading] = useState(false);
@@ -74,34 +72,6 @@ export default function App() {
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationSaving, setNotificationSaving] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState("");
-
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    let index = 0;
-    let deleting = false;
-    let cancelled = false;
-
-    const tick = () => {
-      if (cancelled) return;
-      if (!deleting && index < encouragementPhrase.length) {
-        index += 1;
-        setEncouragementText(encouragementPhrase.slice(0, index));
-        timer = setTimeout(tick, 82);
-      } else if (!deleting) {
-        timer = setTimeout(() => { deleting = true; tick(); }, 1900);
-      } else if (index > 0) {
-        index -= 1;
-        setEncouragementText(encouragementPhrase.slice(0, index));
-        timer = setTimeout(tick, 42);
-      } else {
-        deleting = false;
-        timer = setTimeout(tick, 2500);
-      }
-    };
-
-    timer = setTimeout(tick, 650);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -274,9 +244,7 @@ export default function App() {
   const weekStart = mondayStart(selectedDay);
   const weekDays = Array.from({length:7}, (_,i) => { const d = new Date(weekStart); d.setDate(d.getDate()+i); return d; });
   const selectedDayTasks = tasks.filter(t => t.date === selectedDate).sort((a,b)=>a.time.localeCompare(b.time));
-  const done = tasks.filter(t => t.done).length;
   const todayTasks = tasks.filter(t => t.date === today);
-  const progress = todayTasks.length ? Math.round(todayTasks.filter(t => t.done).length / todayTasks.length * 100) : 0;
 
   async function saveNotificationPreferences() {
     if (!user) return;
@@ -531,8 +499,8 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div className="crumb">Моё пространство <span>/</span> <b>{active}</b></div><div className="topbar-actions"><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Включить тёмную тему" : "Включить светлую тему"}>{theme === "light" ? <Moon size={17}/> : <Sun size={17}/>}<span>{theme === "light" ? "Тёмная тема" : "Светлая тема"}</span></button><button className="primary-btn top-add" onClick={()=>setShowForm(true)}><Plus size={18}/> Новая задача</button></div></header>
       {authError && <div className="inline-error">{authError}<button onClick={()=>setAuthError("")}>×</button></div>}
-      <section className="welcome"><div className="welcome-copy"><div className="eyebrow">ТВОЁ ПРОСТРАНСТВО · ТВОЙ РИТМ</div><h1>Привет, {profileName.split(" ")[0]}!<br/>Всё начинается <span>с шага.</span></h1><p className="welcome-lead">Начинай каждый свой день с планирования.</p><div className="welcome-date"><CalendarDays size={15}/><span>{dateLabel.charAt(0).toUpperCase()+dateLabel.slice(1)}</span><i/>Сделай сегодня немного для себя</div><div className="art-note encouragement typewriter-note" aria-live="polite"><span>{encouragementText}</span><span className="typing-caret" aria-hidden="true">|</span></div></div><div className="welcome-focus"><div className="focus-orbit"><div className="focus-orbit-inner"><Target size={27}/></div></div><div className="focus-kicker">ФОКУС НА СЕГОДНЯ</div><strong>{progress}%</strong><span>дня уже позади</span><div className="focus-progress"><i style={{width:`${progress}%`}}/></div><div className="focus-foot"><span><b>{todayTasks.length}</b> задач</span><span><b>{todayTasks.filter(t=>t.done).length}</b> выполнено</span></div></div></section>
-      <section className="stats"><div className="stat-card lavender"><div className="stat-top"><span>ЗАДАЧИ СЕГОДНЯ</span><CalendarDays size={18}/></div><strong>{todayTasks.length.toString().padStart(2,"0")}</strong><small>Всё важное — в одном месте</small></div><div className="stat-card mint"><div className="stat-top"><span>ВЫПОЛНЕНО</span><CheckCircle2 size={18}/></div><strong>{todayTasks.filter(t=>t.done).length.toString().padStart(2,"0")}</strong><small>Маленькие шаги складываются</small></div><div className="stat-card peach"><div className="stat-top"><span>ВСЕГО ЗАВЕРШЕНО</span><Target size={18}/></div><strong>{done.toString().padStart(2,"0")}</strong><small>Твой накопленный результат</small></div></section>
+      <>{active === "Сегодня" && <><section className="home-greeting"><div className="home-avatar">{(profileName || "М").trim().charAt(0).toUpperCase()}</div><div className="home-greeting-copy"><span>Привет,</span><b>{profileName.split(" ")[0] || "Юлия"}!</b></div><button className="home-settings" onClick={()=>setActive("Настройки")} aria-label="Настройки"><Settings size={21}/></button></section><section className="welcome-banner"><div className="welcome-banner-copy"><h1>Всё начинается<br/>с шага</h1><span className="banner-stroke"></span></div><button className="banner-arrow" onClick={()=>setShowForm(true)} aria-label="Добавить первую задачу"><ChevronRight size={22}/></button></section><div className="home-section-heading"><h2>Сегодня</h2><span>{new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</span><CalendarDays size={17}/></div><section className="stats home-stats"><div className="stat-card"><div className="stat-top"><CheckCircle2 size={19}/><span>ЗАДАЧ</span></div><strong>{todayTasks.length}</strong><small>на сегодня</small></div><div className="stat-card"><div className="stat-top"><Clock3 size={19}/><span>В ПРОЦЕССЕ</span></div><strong>{todayTasks.filter(t=>!t.done).length}</strong><small>ещё впереди</small></div><div className="stat-card"><div className="stat-top"><Target size={19}/><span>ВАЖНАЯ</span></div><strong>{todayTasks.filter(t=>t.priority==="Высокий").length}</strong><small>высокий приоритет</small></div></section></>}</>}
+      
       {active === "Уведомления" ? <section className="notifications-section">
         <div className="section-heading"><div><div className="eyebrow">ВАЖНОЕ НЕ ПОТЕРЯЕТСЯ</div><h2>Уведомления</h2></div>{unreadNotifications>0&&<button className="text-btn" onClick={markAllNotificationsRead}>Прочитать все</button>}</div>
         {notificationsLoading ? <div className="empty"><b>Загружаем уведомления…</b></div> : notifications.length===0 ? <div className="notification-empty"><div className="notification-empty-icon"><BellRing size={25}/></div><h3>Пока уведомлений нет</h3><p>Здесь будут появляться напоминания о приближающихся сроках и важные события в Планнере.</p></div> : <div className="notification-list">{notifications.map(item=><article className={`notification-item ${item.read_at?"is-read":""}`} key={item.id}><div className="notification-item-icon">{item.notification_type==="overdue"?<AlarmClock size={18}/>:<Bell size={18}/>}</div><div className="notification-item-content"><div className="notification-item-top"><b>{item.title}</b><time>{new Date(item.created_at).toLocaleString("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</time></div><p>{item.body}</p>{item.due_at&&<small>Срок: {new Date(item.due_at).toLocaleString("ru-RU",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</small>}</div>{!item.read_at&&<button className="notification-read-btn" onClick={()=>markNotificationRead(item.id)} title="Отметить прочитанным"><Check size={17}/></button>}</article>)}</div>}
