@@ -3122,3 +3122,24 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 .task-google-sync.is-synced{background:#eaf4ee;border-color:#c8dfd0;color:#34704e}
 .task-google-sync.has-error{background:#fff5f2;border-color:#f0c8bd;color:#b65d4d}
 @media(max-width:650px){.task-google-sync{padding:7px;gap:0}.task-google-sync span{display:none}.task-google-sync svg{width:17px;height:17px}}
+
+
+/* Task subtasks */
+.subtask-progress{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:11px}
+.task-subtasks{margin:18px 0 4px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft)}
+.subtasks-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.subtasks-heading>div{display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px}
+.subtasks-heading b{color:var(--text);font-size:13px}
+.subtasks-heading span{color:var(--muted);font-size:11px}
+.subtask-list{display:flex;flex-direction:column;gap:5px}
+.subtask-item{display:flex;align-items:center;gap:9px;min-height:34px;padding:5px 2px;border-bottom:1px solid var(--border)}
+.subtask-item>span{flex:1;min-width:0;color:var(--text);font-size:12px;overflow-wrap:anywhere}
+.subtask-item.is-done>span{color:var(--muted);text-decoration:line-through}
+.subtask-check,.subtask-remove{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;padding:0;border:0;border-radius:7px;color:var(--muted);background:transparent;cursor:pointer}
+.subtask-check:hover{color:var(--accent);background:var(--surface)}
+.subtask-item.is-done .subtask-check{color:var(--accent)}
+.subtask-remove:hover{color:#bd6c69;background:var(--surface)}
+.subtask-add-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.subtask-add-row input{flex:1;min-width:0}
+.subtask-add-btn{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid var(--border);border-radius:9px;color:var(--accent);background:var(--surface);cursor:pointer}
+.subtask-add-btn:disabled{opacity:.45;cursor:not-allowed}
