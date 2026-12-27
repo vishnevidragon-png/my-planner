@@ -153,6 +153,13 @@ create table if not exists public.work_shifts (
   constraint work_shifts_valid_range check ((end_date > shift_date) or (end_date = shift_date and end_time > start_time))
 );
 create index if not exists work_shifts_user_date_idx on public.work_shifts (user_id, shift_date, start_time);
+alter table public.work_shifts
+  add column if not exists series_id uuid,
+  add column if not exists series_pattern text not null default 'once'
+    check (series_pattern in ('once','2/2','5/2','3/3','custom'));
+create index if not exists work_shifts_series_idx
+  on public.work_shifts (user_id, series_id, shift_date)
+  where series_id is not null;
 alter table public.work_shifts enable row level security;
 drop policy if exists "Users can view own work shifts" on public.work_shifts;
 create policy "Users can view own work shifts" on public.work_shifts for select to authenticated using ((select auth.uid()) = user_id);
