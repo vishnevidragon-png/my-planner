@@ -439,6 +439,8 @@ export default function App() {
     const duration = Number(durationMinutes);
     if (!Number.isInteger(duration) || duration < 5 || duration > 1440) { setAuthError("Выбери продолжительность задачи."); return; }
     const task: Task = { id: crypto.randomUUID(), title: title.trim(), description: description.trim(), date, time, duration_minutes: duration, category, priority, done: false };
+    const conflicts = taskConflicts(task, tasks);
+    if (conflicts.length && !window.confirm(`Это время пересекается с другими задачами:\n${conflicts.map(item => `• ${item.title} — ${item.time} (${item.date})`).join("\n")}\n\nВсё равно добавить задачу?`)) return;
     const { data, error } = await supabase.from("tasks").insert({ id: task.id, user_id: user.id, title: task.title, description: task.description, task_date: task.date, task_time: task.time, duration_minutes: task.duration_minutes, category: task.category, priority: task.priority, done: false }).select("id").single();
     if (error || !data?.id) {
       setAuthError("Задача не подтверждена базой данных: " + (error?.message || "нет подтверждения сохранения"));
@@ -507,6 +509,9 @@ export default function App() {
       priority: editTaskPriority
     };
     const savedTaskId = editingTaskId;
+    const candidate: Task = { id: savedTaskId, title: changes.title, description: changes.description, date: changes.task_date, time: changes.task_time, duration_minutes: changes.duration_minutes, category: changes.category, priority: changes.priority, done: tasks.find(task => task.id === savedTaskId)?.done ?? false };
+    const conflicts = taskConflicts(candidate, tasks);
+    if (conflicts.length && !window.confirm(`Новое время пересекается с другими задачами:\n${conflicts.map(item => `• ${item.title} — ${item.time} (${item.date})`).join("\n")}\n\nВсё равно сохранить изменения?`)) return;
     const shouldSyncToGoogle = syncedTaskIds.includes(savedTaskId);
     const { error } = await supabase.from("tasks").update(changes).eq("id", savedTaskId).eq("user_id", user.id);
     setEditTaskSaving(false);
