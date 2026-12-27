@@ -267,6 +267,7 @@ drop trigger if exists work_shifts_sync_finance on public.work_shifts;
 create trigger work_shifts_sync_finance after insert or update on public.work_shifts for each row execute function public.sync_work_shift_finance_transaction();
 drop trigger if exists work_shifts_remove_planned_finance on public.work_shifts;
 create trigger work_shifts_remove_planned_finance before delete on public.work_shifts for each row execute function public.sync_work_shift_finance_transaction();
+revoke all on function public.sync_work_shift_finance_transaction() from public, anon, authenticated;
 
 insert into public.finance_transactions
   (user_id, entry_type, title, amount, category, transaction_date, status, is_paid, notes, source_shift_id)
