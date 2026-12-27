@@ -3027,3 +3027,40 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
   :root[data-theme="light"] .tasks-section{padding-bottom:18px!important}
   :root[data-theme="light"] .mobile-tabbar{padding-bottom:env(safe-area-inset-bottom,0px)!important}
 }
+
+/* My Planner theme backgrounds: botanical light + mountain dark */
+:root[data-theme="light"] .welcome-banner{
+  background-color:#f5f0e5!important;
+  background-image:linear-gradient(90deg,rgba(248,247,240,.98) 0%,rgba(248,247,240,.88) 32%,rgba(248,247,240,.42) 57%,rgba(248,247,240,.02) 100%),url("./assets/botanical-light.webp")!important;
+  background-size:cover!important;background-position:center,right center!important;background-repeat:no-repeat!important;
+}
+:root[data-theme="light"] .welcome-banner:after{display:none!important}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#101a18;--surface:#172421;--surface-soft:#1d302b;--text:#edf3ee;
+  --muted:#a6b5ad;--subtle:#80958a;--border:#2b4038;--accent:#59b78a;
+  --accent-soft:#203d32;--shadow:0 14px 34px #00000038;
+  --welcome-a:#172b25;--welcome-b:#1b302a;--welcome-c:#1d3830;
+  --stat-a:#1d302b;--stat-b:#20382f;--stat-c:#403829;
+}
+:root[data-theme="dark"] body{
+  background-color:#101a18!important;
+  background-image:linear-gradient(rgba(10,20,18,.84),rgba(10,20,18,.91)),url("./assets/mountain-dark.webp")!important;
+  background-size:cover!important;background-position:center!important;background-attachment:fixed!important;
+}
+:root[data-theme="dark"] .app-shell,:root[data-theme="dark"] .main{background:transparent!important;color:#edf3ee!important}
+:root[data-theme="dark"] .sidebar{background:rgba(19,34,29,.92)!important;border-color:#2b4038!important;backdrop-filter:blur(16px)}
+:root[data-theme="dark"] .welcome-banner{
+  min-height:184px!important;background-color:#172a25!important;
+  background-image:linear-gradient(90deg,rgba(12,25,22,.58) 0%,rgba(12,25,22,.24) 52%,rgba(12,25,22,.04) 100%),url("./assets/mountain-dark.webp")!important;
+  background-size:cover!important;background-position:center 48%!important;background-repeat:no-repeat!important;
+  border-color:rgba(175,207,190,.18)!important;box-shadow:0 14px 34px rgba(0,0,0,.24)!important;
+}
+:root[data-theme="dark"] .welcome-banner:before{display:none!important}
+:root[data-theme="dark"] .welcome-banner:after{display:none!important}
+:root[data-theme="dark"] .welcome-banner h1{color:#f1f5f0!important}
+:root[data-theme="dark"] .banner-stroke{border-color:#8fc8a8!important}
+@media(max-width:650px){
+  :root[data-theme="light"] .welcome-banner{background-position:center,right center!important}
+  :root[data-theme="dark"] .welcome-banner{min-height:160px!important;background-position:58% center!important}
+}
