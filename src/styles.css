@@ -3171,3 +3171,8 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 .shift-row{cursor:pointer;transition:border-color .18s ease,transform .18s ease}
 .shift-row:hover{border-color:var(--accent)}
 .shift-row:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+
+.schedule-suggest-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:flex-start;margin:8px 0 2px;padding:10px 13px;border:1px solid var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent);font:inherit;font-size:13px;font-weight:650;cursor:pointer;transition:background .18s ease,transform .18s ease}
+.schedule-suggest-btn:hover{background:color-mix(in srgb,var(--accent) 16%,transparent);transform:translateY(-1px)}
+.schedule-hint{margin:2px 0 8px;padding:10px 12px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:12px;line-height:1.5}
