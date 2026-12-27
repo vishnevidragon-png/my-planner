@@ -191,7 +191,7 @@ Deno.serve(async (req) => {
         .select("refresh_token").eq("user_id", user.id).maybeSingle();
       if (connectionError) throw connectionError;
       if (!connection) return response({ error: "Сначала подключи Google Calendar." }, 409);
-      const query = admin.from("tasks").select("id,title,task_date,task_time,category,priority,done")
+      const query = admin.from("tasks").select("id,title,task_date,task_time,duration_minutes,category,priority,done")
         .eq("user_id", user.id).order("task_date").order("task_time");
       const { data: taskRows, error: taskError } = body.taskIds?.length
         ? await query.in("id", body.taskIds)
@@ -214,7 +214,7 @@ Deno.serve(async (req) => {
             summary: task.title,
             description: `Создано в My Planner\nКатегория: ${task.category}\nПриоритет: ${task.priority}\nСтатус: ${task.done ? "Выполнено" : "Активно"}`,
             start: { dateTime: `${task.task_date}T${String(task.task_time).slice(0,5)}:00`, timeZone: timezone },
-            end: { dateTime: addMinutes(task.task_date, String(task.task_time), 30), timeZone: timezone },
+            end: { dateTime: addMinutes(task.task_date, String(task.task_time), Number(task.duration_minutes) || 30), timeZone: timezone },
           };
           const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`;
           let result;
