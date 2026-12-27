@@ -13,6 +13,7 @@ create table if not exists public.tasks (
   title text not null,
   task_date date not null,
   task_time time not null default '12:00',
+  duration_minutes integer not null default 30 check (duration_minutes between 5 and 1440),
   category text not null default 'Личное',
   priority text not null default 'Средний'
     check (priority in ('Низкий', 'Средний', 'Высокий')),
