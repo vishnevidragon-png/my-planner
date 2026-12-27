@@ -11,6 +11,7 @@ create table if not exists public.tasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null,
+  description text not null default '',
   task_date date not null,
   task_time time not null default '12:00',
   duration_minutes integer not null default 30 check (duration_minutes between 5 and 1440),
