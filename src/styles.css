@@ -3064,3 +3064,41 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
   :root[data-theme="light"] .welcome-banner{background-position:center,right center!important}
   :root[data-theme="dark"] .welcome-banner{min-height:160px!important;background-position:58% center!important}
 }
+
+
+/* Corrected botanical banner layer: keep the photo visible behind the text */
+:root[data-theme="light"] .welcome-banner{
+  position:relative!important;
+  background-color:#f5f0e5!important;
+  background-image:none!important;
+  overflow:hidden!important;
+}
+:root[data-theme="light"] .welcome-banner:after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:0!important;
+  inset:0 0 0 auto!important;
+  width:72%!important;
+  height:100%!important;
+  background-image:url("./assets/botanical-light.webp")!important;
+  background-repeat:no-repeat!important;
+  background-position:center center!important;
+  background-size:cover!important;
+  opacity:1!important;
+  pointer-events:none!important;
+}
+:root[data-theme="light"] .welcome-banner:before{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:1!important;
+  inset:0!important;
+  background:linear-gradient(90deg,rgba(248,247,240,.98) 0%,rgba(248,247,240,.90) 30%,rgba(248,247,240,.58) 51%,rgba(248,247,240,.08) 80%,transparent 100%)!important;
+  opacity:1!important;
+}
+:root[data-theme="light"] .welcome-banner-copy{position:relative!important;z-index:2!important}
+:root[data-theme="light"] .welcome-banner .banner-arrow{z-index:3!important}
+@media(max-width:650px){
+  :root[data-theme="light"] .welcome-banner:after{width:78%!important;background-position:58% center!important}
+}
