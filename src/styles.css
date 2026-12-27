@@ -3166,3 +3166,8 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 .calendar-shift b{display:inline-flex;align-items:center;gap:5px;color:var(--accent);white-space:nowrap}.calendar-shift span{color:var(--muted)}
 .month-shift-event{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent);font-size:9px;font-weight:700;margin-top:3px}.month-shift-event i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin:0 4px 1px 0}
 .day-shift{margin:0 0 12px}
+
+
+.shift-row{cursor:pointer;transition:border-color .18s ease,transform .18s ease}
+.shift-row:hover{border-color:var(--accent)}
+.shift-row:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
