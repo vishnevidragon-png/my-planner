@@ -3149,3 +3149,14 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 .schedule-conflict{display:inline-flex;align-items:center;gap:4px;color:#c47b36!important;font-weight:650!important}
 .month-event-conflict{color:#c47b36!important}
 .month-event-conflict i{background:#c47b36!important}
+
+
+/* Work shifts */
+.shift-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.shift-list{display:grid;gap:10px}
+.shift-row{display:flex;align-items:center;gap:15px;padding:16px 18px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);min-width:0}
+.shift-date-badge{width:48px;height:52px;flex:0 0 48px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:13px;background:var(--accent-soft);color:var(--accent)}
+.shift-date-badge b{font-size:20px;line-height:1.1}.shift-date-badge small{font-size:10px;text-transform:uppercase;font-weight:700}
+.shift-main{flex:1;min-width:0}.shift-main>b{display:block;color:var(--text);font-size:14px}.shift-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;color:var(--muted);font-size:11px}.shift-meta span{display:inline-flex;align-items:center;gap:5px}.shift-main p{margin:7px 0 0;color:var(--muted);font-size:12px}
+.shift-pay{display:flex;flex-direction:column;align-items:flex-end;gap:3px;white-space:nowrap}.shift-pay b{font-size:13px;color:var(--text)}.shift-pay small{font-size:10px;color:var(--muted)}
+@media(max-width:650px){.shift-summary-grid{gap:9px}.shift-row{padding:12px;gap:10px;flex-wrap:wrap}.shift-main{min-width:calc(100% - 65px)}.shift-pay{margin-left:58px;align-items:flex-start}.shift-row>.delete-btn{margin-left:auto}}
