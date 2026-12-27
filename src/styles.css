@@ -3114,3 +3114,11 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 }
 :root[data-theme="light"] .welcome-banner:before,
 :root[data-theme="light"] .welcome-banner:after{display:none!important;content:none!important}
+
+/* Per-task Google Calendar sync control */
+.task-google-sync{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;border:1px solid #dce8e2;background:#f4f8f5;color:#476b59;border-radius:9px;padding:7px 9px;font:700 10px 'DM Sans';cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.task-google-sync:hover{background:#e8f2ec;border-color:#a9c8b5}
+.task-google-sync:disabled{opacity:.65;cursor:wait}
+.task-google-sync.is-synced{background:#eaf4ee;border-color:#c8dfd0;color:#34704e}
+.task-google-sync.has-error{background:#fff5f2;border-color:#f0c8bd;color:#b65d4d}
+@media(max-width:650px){.task-google-sync{padding:7px;gap:0}.task-google-sync span{display:none}.task-google-sync svg{width:17px;height:17px}}
