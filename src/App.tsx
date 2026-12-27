@@ -3,7 +3,7 @@ import { CalendarDays, CalendarCheck2, CheckCircle2, Circle, Clock3, LayoutDashb
 import { supabase } from "./lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
-type Task = { id: string; title: string; date: string; time: string; duration_minutes: number; category: string; priority: "Низкий" | "Средний" | "Высокий"; done: boolean };
+type Task = { id: string; title: string; description: string; date: string; time: string; duration_minutes: number; category: string; priority: "Низкий" | "Средний" | "Высокий"; done: boolean };
 type BoardCard = { id: string; title: string; description: string; taskId?: string; dueDate?: string; dueTime?: string; assigneeId?: string; done?: boolean };
 type BoardColumn = { id: string; title: string; cards: BoardCard[] };
 type PlannerBoard = { id: string; ownerId: string; title: string; description: string; accent: string; columns: BoardColumn[] };
@@ -43,6 +43,8 @@ export default function App() {
   const [showForm, setShowForm] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState("");
   const [editTaskTitle, setEditTaskTitle] = useState("");
+  const [editTaskDescription, setEditTaskDescription] = useState("");
+  const [description, setDescription] = useState("");
   const [editTaskDate, setEditTaskDate] = useState(today);
   const [editTaskTime, setEditTaskTime] = useState("12:00");
   const [editTaskDuration, setEditTaskDuration] = useState("30");
@@ -125,7 +127,7 @@ export default function App() {
         setTasks([]);
         setAuthError("Не удалось загрузить задачи из базы: " + error.message);
       } else {
-        setTasks((data ?? []).map((t: any) => ({ id: t.id, title: t.title, date: t.task_date, time: String(t.task_time).slice(0,5), duration_minutes: Number(t.duration_minutes) || 30, category: t.category, priority: t.priority, done: t.done })));
+        setTasks((data ?? []).map((t: any) => ({ id: t.id, title: t.title, description: t.description || "", date: t.task_date, time: String(t.task_time).slice(0,5), duration_minutes: Number(t.duration_minutes) || 30, category: t.category, priority: t.priority, done: t.done })));
       }
       setProfileName(profile?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Мой профиль");
       setLoadingTasks(false);
@@ -423,18 +425,19 @@ export default function App() {
     e.preventDefault(); if (!title.trim() || !user) return;
     const duration = Number(durationMinutes);
     if (!Number.isInteger(duration) || duration < 5 || duration > 1440) { setAuthError("Выбери продолжительность задачи."); return; }
-    const task: Task = { id: crypto.randomUUID(), title: title.trim(), date, time, duration_minutes: duration, category, priority, done: false };
-    const { data, error } = await supabase.from("tasks").insert({ id: task.id, user_id: user.id, title: task.title, task_date: task.date, task_time: task.time, duration_minutes: task.duration_minutes, category: task.category, priority: task.priority, done: false }).select("id").single();
+    const task: Task = { id: crypto.randomUUID(), title: title.trim(), description: description.trim(), date, time, duration_minutes: duration, category, priority, done: false };
+    const { data, error } = await supabase.from("tasks").insert({ id: task.id, user_id: user.id, title: task.title, description: task.description, task_date: task.date, task_time: task.time, duration_minutes: task.duration_minutes, category: task.category, priority: task.priority, done: false }).select("id").single();
     if (error || !data?.id) {
       setAuthError("Задача не подтверждена базой данных: " + (error?.message || "нет подтверждения сохранения"));
       return;
     }
     setTasks(prev => [...prev, task]);
-    setTitle(""); setDurationMinutes(""); setShowForm(false);
+    setTitle(""); setDescription(""); setDurationMinutes(""); setShowForm(false);
   }
   function openTaskEditor(task: Task) {
     setEditingTaskId(task.id);
     setEditTaskTitle(task.title);
+    setEditTaskDescription(task.description || "");
     setEditTaskDate(task.date);
     setEditTaskTime(task.time);
     setEditTaskDuration(String(task.duration_minutes || 30));
@@ -452,23 +455,38 @@ export default function App() {
     setEditTaskSaving(true);
     const changes = {
       title: editTaskTitle.trim(),
+      description: editTaskDescription.trim(),
       task_date: editTaskDate,
       task_time: editTaskTime,
       duration_minutes: duration,
       category: editTaskCategory,
       priority: editTaskPriority
     };
-    const { error } = await supabase.from("tasks").update(changes).eq("id", editingTaskId).eq("user_id", user.id);
+    const savedTaskId = editingTaskId;
+    const shouldSyncToGoogle = syncedTaskIds.includes(savedTaskId);
+    const { error } = await supabase.from("tasks").update(changes).eq("id", savedTaskId).eq("user_id", user.id);
     setEditTaskSaving(false);
     if (error) {
       setAuthError("Не удалось сохранить изменения задачи: " + error.message);
       return;
     }
     setTasks(prev => prev.map(task => task.id === editingTaskId ? {
-      ...task, title: changes.title, date: changes.task_date, time: changes.task_time,
+      ...task, title: changes.title, description: changes.description, date: changes.task_date, time: changes.task_time,
       duration_minutes: changes.duration_minutes, category: changes.category, priority: changes.priority
     } : task));
     setEditingTaskId("");
+    if (shouldSyncToGoogle) {
+      const { data: syncData, error: syncError } = await supabase.functions.invoke("google-calendar", { body: { action: "sync", taskIds: [savedTaskId], timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+      const failures = Array.isArray(syncData?.failures) ? syncData.failures : [];
+      if (syncError || syncData?.error || Number(syncData?.synced) !== 1 || failures.length) {
+        const message = failures[0] || syncData?.error || syncError?.message || "Не удалось обновить событие Google Calendar.";
+        setTaskSyncErrors(prev => ({ ...prev, [savedTaskId]: message }));
+        setCalendarMessage("Задача сохранена, но Google Calendar не обновился: " + message);
+      } else {
+        setTaskSyncErrors(prev => ({ ...prev, [savedTaskId]: "" }));
+        setCalendarMessage("Задача сохранена и обновлена в Google Calendar.");
+      }
+    }
   }
 
   async function toggle(id: string) {
@@ -645,7 +663,7 @@ export default function App() {
     </nav>
     {showBoardForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowBoardForm(false)}}><form className="modal" onSubmit={createBoard}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ПРОСТРАНСТВО</div><h2>Создать доску</h2></div><button type="button" className="close-btn" onClick={()=>setShowBoardForm(false)}><X/></button></div><label>Название доски<input autoFocus required value={boardTitle} onChange={e=>setBoardTitle(e.target.value)} placeholder="Например, Мой проект"/></label><label>Описание<input value={boardDescription} onChange={e=>setBoardDescription(e.target.value)} placeholder="Для чего эта доска?"/></label><p className="board-modal-note">Добавим три стартовые колонки: «Идеи», «В работе» и «Готово». Их можно будет дополнять.</p><button className="primary-btn submit-btn" type="submit" disabled={boardBusy}><Plus size={18}/> Создать доску</button></form></div>}
     {showInviteForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget){setShowInviteForm(false);setInviteShareLink("");}}}><form className="modal" onSubmit={inviteBoardMember}><div className="modal-head"><div><div className="eyebrow">СОВМЕСТНАЯ РАБОТА</div><h2>{inviteShareLink?"Приглашение готово":"Пригласить участника"}</h2></div><button type="button" className="close-btn" onClick={()=>{setShowInviteForm(false);setInviteShareLink("");}}><X/></button></div>{inviteShareLink ? <><p className="board-modal-note">Скопируй ссылку и отправь её участнику. Она действует 7 дней, используется один раз и откроет доску только после входа с указанным email.</p><label>Персональная ссылка<input id="invite-share-link" readOnly value={inviteShareLink} onClick={e=>e.currentTarget.select()} onFocus={e=>e.currentTarget.select()}/></label><button type="button" className="primary-btn submit-btn" onClick={async()=>{try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(inviteShareLink);}else{throw new Error("Clipboard API недоступен");}setAuthMessage("Ссылка приглашения скопирована.");}catch{const input=document.getElementById("invite-share-link") as HTMLInputElement | null;if(input){input.focus();input.select();input.setSelectionRange(0,input.value.length);try{const copied=document.execCommand("copy");setAuthMessage(copied?"Ссылка приглашения скопирована.":"Выдели ссылку и скопируй её сочетанием Ctrl+C.");}catch{setAuthMessage("Выдели ссылку и скопируй её сочетанием Ctrl+C.");}}else{setAuthMessage("Не удалось выделить ссылку. Попробуй скопировать её вручную.");}}}}><Link2 size={17}/> Скопировать ссылку</button></> : <><label>Email участника<input autoFocus required type="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="name@example.com"/></label><p className="board-modal-note">Приглашение будет привязано к этому email. Участник должен открыть ссылку и войти в Мой Планнер именно с указанным адресом Google или почты.</p><button className="primary-btn submit-btn" type="submit" disabled={inviteBusy || !inviteEmail.trim()}><Mail size={17}/>{inviteBusy?"Создаём ссылку…":"Создать приглашение"}</button></>}</form></div>}{showCardForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCardForm(false)}}><form className="modal" onSubmit={saveBoardCard}><div className="modal-head"><div><div className="eyebrow">КАРТОЧКА ДОСКИ</div><h2>{editingCardId?"Изменить карточку":"Новая карточка"}</h2></div><button type="button" className="close-btn" onClick={()=>setShowCardForm(false)}><X/></button></div><label>Название<input autoFocus required value={cardTitle} onChange={e=>setCardTitle(e.target.value)} placeholder="Что нужно сделать?"/></label><label>Описание<textarea value={cardDescription} onChange={e=>setCardDescription(e.target.value)} placeholder="Подробности, заметки, ссылки…" rows={3}/></label><div className="form-grid"><label>Срок выполнения<input type="date" value={cardDueDate} onChange={e=>setCardDueDate(e.target.value)}/></label><label>Время<input type="time" value={cardDueTime} onChange={e=>setCardDueTime(e.target.value)} disabled={!cardDueDate}/></label></div><label>Ответственный<select value={cardAssigneeId} onChange={e=>setCardAssigneeId(e.target.value)}><option value="">Не назначен</option><option value={activeBoard?.ownerId || ""}>Владелец доски</option>{boardMembers.filter(m=>m.status==="active"&&m.user_id).map(member=><option key={member.id} value={member.user_id!}>{member.email}</option>)}</select></label><label>Связать с задачей планнера<select value={cardTaskId} onChange={e=>setCardTaskId(e.target.value)}><option value="">Без привязки</option>{tasks.map(task=><option key={task.id} value={task.id}>{task.title} · {new Date(task.date+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</option>)}</select></label><p className="board-modal-note">Срок карточки и срок связанной задачи хранятся отдельно. Личные задачи других участников не открываются.</p><div className="board-modal-actions">{editingCardId&&<button type="button" className="board-card-delete" onClick={deleteBoardCard}>Удалить карточку</button>}<button className="primary-btn submit-btn" type="submit" disabled={boardBusy}><Pencil size={17}/> Сохранить карточку</button></div></form></div>}
-    {editingTaskId&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setEditingTaskId("");}}><form className="modal" onSubmit={saveTaskChanges}><div className="modal-head"><div><div className="eyebrow">МОЯ ЗАДАЧА</div><h2>Редактирование</h2></div><button type="button" className="close-btn" onClick={()=>setEditingTaskId("")}><X/></button></div><label>Название задачи<input autoFocus required value={editTaskTitle} onChange={e=>setEditTaskTitle(e.target.value)} placeholder="Название задачи"/></label><div className="form-grid"><label>Дата<input type="date" required value={editTaskDate} onChange={e=>setEditTaskDate(e.target.value)}/></label><label>Время<input type="time" required value={editTaskTime} onChange={e=>setEditTaskTime(e.target.value)}/></label></div><div className="form-grid"><label>Продолжительность<select required value={editTaskDuration} onChange={e=>setEditTaskDuration(e.target.value)}>{[15,30,45,60,90,120,180,240,360,480,600,720,1440].map(minutes=><option key={minutes} value={minutes}>{formatDuration(minutes)}</option>)}</select></label><label>Категория<select value={editTaskCategory} onChange={e=>setEditTaskCategory(e.target.value)}>{["Личное","Работа","Обучение","Семья","Здоровье","Другое"].map(x=><option key={x}>{x}</option>)}</select></label><label>Приоритет<select value={editTaskPriority} onChange={e=>setEditTaskPriority(e.target.value as Task["priority"])}>{["Низкий","Средний","Высокий"].map(x=><option key={x}>{x}</option>)}</select></label></div><div className="board-modal-actions"><button type="button" className="board-card-delete" onClick={async()=>{const id=editingTaskId;setEditingTaskId("");await remove(id);}}>Удалить задачу</button><button className="primary-btn submit-btn" type="submit" disabled={editTaskSaving}><Pencil size={17}/>{editTaskSaving?"Сохраняем…":"Сохранить изменения"}</button></div></form></div>}
-    {showForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false)}}><form className="modal" onSubmit={addTask}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ДЕЛО</div><h2>Добавить задачу</h2></div><button type="button" className="close-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>Название задачи<input autoFocus required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Например, прочитать 20 страниц"/></label><div className="form-grid"><label>Дата<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Время<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><div className="form-grid"><label>Продолжительность<select required value={durationMinutes} onChange={e=>setDurationMinutes(e.target.value)}><option value="">Выбери время</option>{[15,30,45,60,90,120,180,240,360,480].map(minutes=><option key={minutes} value={minutes}>{formatDuration(minutes)}</option>)}</select></label><label>Категория<select value={category} onChange={e=>setCategory(e.target.value)}>{["Личное","Работа","Обучение","Семья","Здоровье","Другое"].map(x=><option key={x}>{x}</option>)}</select></label><label>Приоритет<select value={priority} onChange={e=>setPriority(e.target.value as Task["priority"])}>{["Низкий","Средний","Высокий"].map(x=><option key={x}>{x}</option>)}</select></label></div><button className="primary-btn submit-btn" type="submit"><Plus size={18}/> Сохранить задачу</button></form></div>}
+    {editingTaskId&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setEditingTaskId("");}}><form className="modal" onSubmit={saveTaskChanges}><div className="modal-head"><div><div className="eyebrow">МОЯ ЗАДАЧА</div><h2>Редактирование</h2></div><button type="button" className="close-btn" onClick={()=>setEditingTaskId("")}><X/></button></div><label>Название задачи<input autoFocus required value={editTaskTitle} onChange={e=>setEditTaskTitle(e.target.value)} placeholder="Название задачи"/></label><label>Описание<textarea value={editTaskDescription} onChange={e=>setEditTaskDescription(e.target.value)} placeholder="Дополнительные детали, заметки или подготовка к задаче"/></label><div className="form-grid"><label>Дата<input type="date" required value={editTaskDate} onChange={e=>setEditTaskDate(e.target.value)}/></label><label>Время<input type="time" required value={editTaskTime} onChange={e=>setEditTaskTime(e.target.value)}/></label></div><div className="form-grid"><label>Продолжительность<select required value={editTaskDuration} onChange={e=>setEditTaskDuration(e.target.value)}>{[15,30,45,60,90,120,180,240,360,480,600,720,1440].map(minutes=><option key={minutes} value={minutes}>{formatDuration(minutes)}</option>)}</select></label><label>Категория<select value={editTaskCategory} onChange={e=>setEditTaskCategory(e.target.value)}>{["Личное","Работа","Обучение","Семья","Здоровье","Другое"].map(x=><option key={x}>{x}</option>)}</select></label><label>Приоритет<select value={editTaskPriority} onChange={e=>setEditTaskPriority(e.target.value as Task["priority"])}>{["Низкий","Средний","Высокий"].map(x=><option key={x}>{x}</option>)}</select></label></div><div className="board-modal-actions"><button type="button" className="board-card-delete" onClick={async()=>{const id=editingTaskId;setEditingTaskId("");await remove(id);}}>Удалить задачу</button><button className="primary-btn submit-btn" type="submit" disabled={editTaskSaving}><Pencil size={17}/>{editTaskSaving?"Сохраняем…":"Сохранить изменения"}</button></div></form></div>}
+    {showForm&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false)}}><form className="modal" onSubmit={addTask}><div className="modal-head"><div><div className="eyebrow">НОВОЕ ДЕЛО</div><h2>Добавить задачу</h2></div><button type="button" className="close-btn" onClick={()=>setShowForm(false)}><X/></button></div><label>Название задачи<input autoFocus required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Например, прочитать 20 страниц"/></label><label>Описание<textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Что важно учесть или подготовить?"/></label><div className="form-grid"><label>Дата<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Время<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><div className="form-grid"><label>Продолжительность<select required value={durationMinutes} onChange={e=>setDurationMinutes(e.target.value)}><option value="">Выбери время</option>{[15,30,45,60,90,120,180,240,360,480].map(minutes=><option key={minutes} value={minutes}>{formatDuration(minutes)}</option>)}</select></label><label>Категория<select value={category} onChange={e=>setCategory(e.target.value)}>{["Личное","Работа","Обучение","Семья","Здоровье","Другое"].map(x=><option key={x}>{x}</option>)}</select></label><label>Приоритет<select value={priority} onChange={e=>setPriority(e.target.value as Task["priority"])}>{["Низкий","Средний","Высокий"].map(x=><option key={x}>{x}</option>)}</select></label></div><button className="primary-btn submit-btn" type="submit"><Plus size={18}/> Сохранить задачу</button></form></div>}
   </div>;
 }
