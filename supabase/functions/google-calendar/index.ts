@@ -168,10 +168,19 @@ Deno.serve(async (req) => {
       return response({ url: authUrl.toString() });
     }
     if (body.action === "status") {
-      const { data, error } = await admin.from("google_calendar_connections")
-        .select("google_email, updated_at").eq("user_id", user.id).maybeSingle();
+      const [{ data, error }, { data: eventRows, error: eventError }] = await Promise.all([
+        admin.from("google_calendar_connections")
+          .select("google_email, updated_at").eq("user_id", user.id).maybeSingle(),
+        admin.from("google_calendar_events").select("task_id").eq("user_id", user.id),
+      ]);
       if (error) throw error;
-      return response({ connected: !!data, email: data?.google_email ?? null, updatedAt: data?.updated_at ?? null });
+      if (eventError) throw eventError;
+      return response({
+        connected: !!data,
+        email: data?.google_email ?? null,
+        updatedAt: data?.updated_at ?? null,
+        syncedTaskIds: (eventRows ?? []).map((row: { task_id: string }) => row.task_id),
+      });
     }
     if (body.action === "disconnect") {
       const { data } = await admin.from("google_calendar_connections").select("refresh_token")
