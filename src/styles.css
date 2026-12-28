@@ -3294,3 +3294,19 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 
 /* Clearly mark notification channels that are not active yet */
 .notification-coming-soon{flex:0 0 auto;padding:6px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);color:var(--muted);font:700 10px 'DM Sans',sans-serif;letter-spacing:.2px}
+
+
+/* Nested navigation */
+.nav-parent { justify-content: flex-start; }
+.nav-parent .nav-chevron { margin-left: auto; opacity: .65; transition: transform .2s ease; }
+.nav-parent .nav-chevron.expanded { transform: rotate(180deg); }
+.nav-submenu { display: grid; gap: 4px; padding: 3px 0 9px 38px; }
+.nav-subitem { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: transparent; color: var(--muted, #9aa8a3); padding: 10px 12px; border-radius: 10px; text-align: left; cursor: pointer; font: inherit; }
+.nav-subitem:hover, .nav-subitem.selected { background: rgba(57, 150, 119, .12); color: var(--text, #e8efeb); }
+.mobile-menu-parent { justify-content: space-between; }
+.mobile-menu-sub { display: grid; gap: 3px; margin: -2px 0 8px 27px; padding-left: 13px; border-left: 1px solid rgba(112, 166, 146, .24); }
+.mobile-menu-sub button { display: flex; align-items: center; justify-content: space-between; min-height: 43px; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--muted, #a4b2ac); text-align: left; font: inherit; cursor: pointer; }
+.mobile-menu-sub button:active, .mobile-menu-sub button:hover { background: rgba(57, 150, 119, .12); color: var(--text, #e8efeb); }
+.finance-view-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.finance-view-tabs button { border: 1px solid var(--border, rgba(125,155,143,.2)); border-radius: 999px; padding: 8px 13px; background: transparent; color: var(--muted, #aab8b1); font: inherit; cursor: pointer; }
+.finance-view-tabs button.selected { background: rgba(57,150,119,.16); color: var(--text, #eaf3ee); border-color: rgba(57,150,119,.48); }
