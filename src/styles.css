@@ -3415,3 +3415,131 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
   .task-row,.shift-row,.stat-card,.finance-panel,.finance-summary-card,
   .board-card,.settings-card,.notification-settings-card{transition:none!important}
 }
+
+
+/* MY PLANNER — atmospheric botanical canvas and interactive glass surfaces */
+:root {
+  --page: #f3f0e8;
+  --surface: rgba(250, 248, 242, .82);
+  --surface-soft: rgba(231, 236, 228, .82);
+  --surface-raised: rgba(255, 253, 247, .94);
+  --text: #202b25;
+  --muted: #68766d;
+  --subtle: #929e95;
+  --border: rgba(104, 132, 114, .20);
+  --accent: #477966;
+  --accent-strong: #214f40;
+  --accent-soft: rgba(220, 234, 224, .86);
+  --shadow: 0 14px 38px rgba(45, 59, 48, .09);
+  --shadow-raised: 0 22px 54px rgba(39, 62, 48, .15);
+}
+:root[data-theme="dark"] {
+  --page: #171d1a;
+  --surface: rgba(31, 41, 36, .86);
+  --surface-soft: rgba(40, 54, 46, .88);
+  --surface-raised: rgba(46, 60, 51, .95);
+  --text: #edf0e9;
+  --muted: #afbeb2;
+  --subtle: #87988c;
+  --border: rgba(142, 174, 151, .19);
+  --accent: #78aa8f;
+  --accent-strong: #b5d7c2;
+  --accent-soft: rgba(46, 76, 60, .82);
+  --shadow: 0 16px 42px rgba(0, 0, 0, .22);
+  --shadow-raised: 0 24px 60px rgba(0, 0, 0, .34);
+}
+html, body { min-height: 100%; background: var(--page); }
+body { position: relative; isolation: isolate; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(181, 202, 183, .44), transparent 34%),
+    radial-gradient(ellipse at 88% 18%, rgba(218, 210, 187, .42), transparent 32%),
+    radial-gradient(ellipse at 76% 88%, rgba(161, 190, 169, .30), transparent 35%),
+    url("./assets/botanical-light.webp") right center / cover no-repeat;
+  opacity: .46;
+  animation: plannerAtmosphere 24s ease-in-out infinite alternate;
+  transform: translateZ(0);
+}
+:root[data-theme="dark"] body::before {
+  background:
+    radial-gradient(ellipse at 14% 12%, rgba(74, 117, 91, .26), transparent 36%),
+    radial-gradient(ellipse at 84% 78%, rgba(49, 91, 72, .24), transparent 38%),
+    url("./assets/mountain-dark.webp") center / cover no-repeat;
+  opacity: .20;
+}
+#root, .app-shell, .main { background: transparent !important; }
+.sidebar, .topbar, .mobile-tabbar {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-color: var(--border);
+}
+.sidebar { box-shadow: 8px 0 34px rgba(42, 63, 47, .045); }
+.topbar { background: color-mix(in srgb, var(--page) 76%, transparent); }
+.welcome {
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  background:
+    linear-gradient(112deg, color-mix(in srgb, var(--surface-raised) 76%, transparent), color-mix(in srgb, var(--welcome-b) 68%, transparent) 55%, color-mix(in srgb, var(--welcome-c) 72%, transparent));
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px);
+}
+.stat-card, .task-list, .task-row, .board-workspace, .notification-settings-card,
+.settings-intro, .notification-item, .finance-panel, .finance-summary-card,
+.calendar-panel, .shift-card, .kanban-column {
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.stat-card { background: color-mix(in srgb, var(--surface) 78%, transparent); }
+.stat-card.lavender, .stat-card.mint, .stat-card.peach {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 76%, var(--surface)), var(--surface));
+}
+.task-list, .task-row, .board-workspace, .notification-settings-card,
+.settings-intro, .notification-item, .finance-panel, .finance-summary-card,
+.calendar-panel, .shift-card, .kanban-column {
+  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.task-row:hover, .kanban-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  box-shadow: var(--shadow-raised);
+}
+.nav-item.selected, .filters button.filter-active, .mobile-tab.tab-active {
+  background: color-mix(in srgb, var(--accent-soft) 88%, transparent);
+  color: var(--accent-strong);
+}
+.primary-btn, .submit-btn, .calendar-sync-btn, .mobile-tab.tab-create {
+  background: linear-gradient(135deg, #477966, #214f40);
+  box-shadow: 0 9px 22px rgba(37, 86, 64, .22);
+}
+.primary-btn:hover, .submit-btn:hover, .calendar-sync-btn:hover {
+  box-shadow: 0 13px 28px rgba(37, 86, 64, .30);
+  filter: brightness(1.05);
+}
+.stat-card, .task-row, .kanban-card, .notification-item, .nav-item,
+.primary-btn, .mobile-tab {
+  transition: transform .28s cubic-bezier(.2,.75,.25,1), box-shadow .28s ease,
+    border-color .28s ease, background-color .28s ease;
+}
+@media (hover: hover) {
+  .stat-card:hover, .kanban-card:hover { transform: translateY(-4px); }
+  .task-row:hover { transform: translateY(-2px); }
+}
+@keyframes plannerAtmosphere {
+  0% { background-position: 0% 0%, 100% 0%, 100% 100%, 100% 50%; }
+  100% { background-position: 5% 8%, 94% 5%, 68% 92%, 94% 52%; }
+}
+@media (max-width: 650px) {
+  body::before { opacity: .28; background-size: auto, auto, auto, auto 100%; }
+  :root[data-theme="dark"] body::before { opacity: .14; }
+  .sidebar, .mobile-tabbar { background: color-mix(in srgb, var(--surface) 88%, transparent); }
+  .stat-card, .task-row { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+}
