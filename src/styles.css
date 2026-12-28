@@ -3319,3 +3319,99 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 .finance-view-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
 .finance-view-tabs button { border: 1px solid var(--border, rgba(125,155,143,.2)); border-radius: 999px; padding: 8px 13px; background: transparent; color: var(--muted, #aab8b1); font: inherit; cursor: pointer; }
 .finance-view-tabs button.selected { background: rgba(57,150,119,.16); color: var(--text, #eaf3ee); border-color: rgba(57,150,119,.48); }
+
+
+/* MY PLANNER — subtle interactive ambient background */
+.app-shell{
+  position:relative;
+  isolation:isolate;
+  background:transparent!important;
+  min-height:100vh;
+}
+.app-shell::before,
+.app-shell::after{
+  content:"";
+  position:fixed;
+  inset:-18%;
+  z-index:-1;
+  pointer-events:none;
+  will-change:transform,opacity;
+}
+.app-shell::before{
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(38,151,111,.12) 0%,transparent 34%),
+    radial-gradient(ellipse at 88% 28%,rgba(61,129,111,.10) 0%,transparent 31%),
+    radial-gradient(ellipse at 68% 88%,rgba(34,112,91,.09) 0%,transparent 36%);
+  filter:blur(24px);
+  animation:plannerAmbientDrift 24s ease-in-out infinite alternate;
+}
+.app-shell::after{
+  inset:0;
+  opacity:.22;
+  background-image:
+    radial-gradient(circle at 1px 1px,rgba(107,151,132,.12) .7px,transparent .9px);
+  background-size:24px 24px;
+  mask-image:linear-gradient(135deg,black,transparent 72%);
+  animation:plannerTextureFloat 38s linear infinite;
+}
+.main{
+  background:transparent!important;
+}
+.sidebar{
+  background:color-mix(in srgb,var(--surface) 88%,transparent)!important;
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+}
+.topbar{
+  background:color-mix(in srgb,var(--page) 78%,transparent)!important;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.task-row,.stat-card,.finance-panel,.finance-summary-card,.shift-row,
+.board-card,.settings-card,.notification-settings-card{
+  transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease,background-color .28s ease;
+}
+.task-row:hover,.shift-row:hover{
+  transform:translateY(-2px);
+  box-shadow:0 10px 24px rgba(20,80,61,.09);
+}
+.stat-card:hover,.finance-panel:hover,.finance-summary-card:hover,
+.board-card:hover,.settings-card:hover,.notification-settings-card:hover{
+  border-color:color-mix(in srgb,#389b78 34%,var(--border));
+  box-shadow:0 12px 30px rgba(20,80,61,.08);
+}
+.primary-btn,.secondary-btn,.mobile-tab,.nav-item{
+  transition:transform .22s ease,box-shadow .22s ease,background-color .22s ease,color .22s ease;
+}
+.primary-btn:active,.secondary-btn:active,.mobile-tab:active,.nav-item:active{
+  transform:scale(.975);
+}
+@keyframes plannerAmbientDrift{
+  0%{transform:translate3d(-1.5%,0,0) scale(1)}
+  50%{transform:translate3d(1.5%,1.2%,0) scale(1.035)}
+  100%{transform:translate3d(0,-1.2%,0) scale(1.015)}
+}
+@keyframes plannerTextureFloat{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(24px,24px,0)}
+}
+:root[data-theme="dark"] .app-shell::before{
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(35,145,105,.18) 0%,transparent 35%),
+    radial-gradient(ellipse at 88% 28%,rgba(48,120,104,.14) 0%,transparent 32%),
+    radial-gradient(ellipse at 68% 88%,rgba(26,104,82,.15) 0%,transparent 37%);
+}
+:root[data-theme="dark"] .app-shell::after{opacity:.16}
+:root[data-theme="dark"] .sidebar{
+  background:color-mix(in srgb,var(--surface) 82%,transparent)!important;
+}
+@media(max-width:650px){
+  .app-shell::before{inset:-8%;filter:blur(30px);animation-duration:30s}
+  .app-shell::after{opacity:.12;background-size:30px 30px}
+  .sidebar{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell::before,.app-shell::after{animation:none!important}
+  .task-row,.shift-row,.stat-card,.finance-panel,.finance-summary-card,
+  .board-card,.settings-card,.notification-settings-card{transition:none!important}
+}
