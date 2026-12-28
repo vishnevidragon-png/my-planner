@@ -173,7 +173,8 @@ export default function App() {
     { section: "Мои смены", target: "shift-add", action: "Нажми «Добавить смену», чтобы внести рабочий график.", title: "Запланируй рабочие смены", description: "Укажи место работы, начало и конец смены, перерыв и оплату. Если график повторяется, выбери подходящий шаблон — например, 2/2." },
     { section: "Финансы", target: "finance-add", action: "Нажми «Операция», чтобы добавить доход или расход. Кнопка «Цель» поможет запланировать накопления.", title: "Следи за финансами", description: "Записывай доходы и расходы, отмечай плановые и фактические суммы. Вверху увидишь итоги за выбранный месяц." },
     { section: "Доски", target: "boards-create", action: "Нажми «Создать доску», чтобы завести проект или общее пространство.", title: "Планируй вместе с другими", description: "На доске можно создавать карточки, назначать ответственных, ставить сроки и приглашать участников. Это удобно для общих проектов." },
-    { section: "Настройки", target: "settings-appearance", action: "Выбери светлую или тёмную тему. Ниже можно настроить напоминания.", title: "Настройки под тебя", description: "Здесь меняется внешний вид Планнера и настраиваются способы и время напоминаний." }
+    { section: "Настройки", target: "settings-appearance", action: "Выбери светлую или тёмную тему.", title: "Настройки под тебя", description: "Здесь можно изменить оформление My Planner. Настройки напоминаний находятся ниже." },
+    { section: "Настройки", target: "reminders-settings", action: "Посмотри, какие способы напоминаний доступны сейчас.", title: "Настрой напоминания", description: "Внутренние уведомления и Google Calendar можно настроить здесь. Почта и Push появятся позже — мы сообщим, когда они станут доступны." }
   ];
   const goToOnboardingStep = (step: number) => {
     const safeStep = Math.max(0, Math.min(step, onboardingSteps.length - 1));
@@ -183,9 +184,11 @@ export default function App() {
   };
   useEffect(() => {
     if (onboardingStep === null) { setOnboardingGeometry(null); return; }
+    const step = onboardingSteps[onboardingStep];
+    const targetElement = document.querySelector<HTMLElement>(`[data-onboarding-target="${step.target}"]`);
+    targetElement?.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
     let frame = 0;
     const update = () => {
-      const step = onboardingSteps[onboardingStep];
       const target = document.querySelector<HTMLElement>(`[data-onboarding-target="${step.target}"]`);
       const panel = onboardingPanelRef.current;
       if (!target || !panel) { setOnboardingGeometry(null); return; }
@@ -1016,6 +1019,7 @@ export default function App() {
         <div className="notification-settings-card"><h3>Когда напоминать</h3><p className="settings-card-description">Интервал по умолчанию для новых задач и карточек с дедлайном.</p><div className="reminder-choice-grid">{[{value:0,label:"В момент срока"},{value:15,label:"За 15 минут"},{value:30,label:"За 30 минут"},{value:60,label:"За 1 час"},{value:180,label:"За 3 часа"},{value:1440,label:"За 1 день"},{value:4320,label:"За 3 дня"}].map(option=><button type="button" key={option.value} className={notificationPrefs.default_reminder_minutes===option.value?"reminder-choice selected": "reminder-choice"} onClick={()=>setNotificationPrefs(p=>({...p,default_reminder_minutes:option.value}))}>{option.label}</button>)}</div></div>
         <div className="notification-settings-footer"><span>{notificationMessage || "Изменения вступят в силу после сохранения."}</span><button className="primary-btn" disabled={notificationSaving} onClick={saveNotificationPreferences}>{notificationSaving?"Сохраняем…":"Сохранить настройки"}</button></div>
         <p className="notification-settings-note">Пока это настройки каналов и интервала. Автоматическая отправка напоминаний будет включена после настройки серверного расписания — сайт не должен быть открыт, чтобы напоминание сработало.</p>
+        <div className="notification-settings-card settings-learning-card"><div className="settings-card-heading"><span className="settings-section-icon"><BellRing size={19}/></span><div><h3>Знакомство с My Planner</h3><p className="settings-card-description">Можно в любой момент повторить короткую экскурсию по основным разделам.</p></div></div><button type="button" className="secondary-btn" onClick={startOnboarding}>Пройти обучение ещё раз</button></div>
       </section> : active === "Финансы" ? <section className="finance-section">
         <div className="section-heading"><div><div className="eyebrow">ДЕНЬГИ ПОД КОНТРОЛЕМ</div><h2>Финансы</h2><p className="finance-subtitle">Доходы, расходы и накопления в одном месте · суммы в рублях</p></div><div className="finance-heading-actions"><button className="secondary-btn" onClick={()=>setShowGoalForm(true)}><PiggyBank size={17}/> Цель</button><button className="primary-btn" data-onboarding-target="finance-add" onClick={()=>openFinanceForm()}><Plus size={17}/> Операция</button></div></div>
         <div className="finance-month-control"><label>Период<input type="month" value={financeMonth} onChange={e=>setFinanceMonth(e.target.value)}/></label><span>{new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(new Date(financeMonth+"-01T12:00:00"))}</span></div>
