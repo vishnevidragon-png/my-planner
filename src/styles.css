@@ -3290,3 +3290,7 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 .theme-preview i:last-child{width:62%}
 .settings-local-note{margin:12px 0 0;color:var(--muted);font-size:10px}
 @media(max-width:600px){.theme-options{grid-template-columns:1fr}.theme-option{padding:11px}.settings-card-heading{align-items:flex-start}}
+
+
+/* Clearly mark notification channels that are not active yet */
+.notification-coming-soon{flex:0 0 auto;padding:6px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);color:var(--muted);font:700 10px 'DM Sans',sans-serif;letter-spacing:.2px}
