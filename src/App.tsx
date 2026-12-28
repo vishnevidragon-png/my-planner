@@ -3,7 +3,7 @@ import { CalendarDays, CalendarCheck2, CheckCircle2, Circle, Clock3, LayoutDashb
 import { supabase } from "./lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
-type Task = { id: string; title: string; description: string; date: string; time: string; duration_minutes: number; category: string; priority: "Низкий" | "Средний" | "Высокий"; done: boolean; archivedAt: string | null };
+type Task = { id: string; title: string; description: string; date: string; time: string; duration_minutes: number; category: string; priority: "Низкий" | "Средний" | "Высокий"; done: boolean; archivedAt: string | null; repeat_type: "none" | "daily" | "weekly" | "monthly"; repeat_interval: number; repeat_until: string | null };
 type TaskSubtask = { id: string; task_id: string; user_id: string; title: string; done: boolean; position: number };
 type WorkShift = { id: string; user_id: string; title: string; workplace: string; shift_date: string; start_time: string; end_date: string; end_time: string; break_minutes: number; pay_type: "none" | "hourly" | "per_shift"; hourly_rate: number | null; shift_rate: number | null; notes: string; series_id: string | null; series_pattern: "once" | "2/2" | "5/2" | "3/3" | "custom" };
 type FinanceTransaction = { id:string; user_id:string; entry_type:"income"|"expense"; title:string; amount:number; category:string; transaction_date:string; status:"planned"|"actual"; is_paid:boolean; notes:string; source_shift_id:string|null; created_at:string };
@@ -22,6 +22,7 @@ const toDateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padS
 const mondayStart = (d: Date) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); x.setDate(x.getDate() - ((x.getDay()+6)%7)); return x; };
 const formatDuration = (minutes: number) => minutes % 60 === 0 ? `${minutes / 60} ч` : minutes < 60 ? `${minutes} мин` : `${Math.floor(minutes / 60)} ч ${minutes % 60} мин`;
 const taskEndTime = (time: string, duration: number) => { const [hours, minutes] = time.split(":").map(Number); const total = hours * 60 + minutes + duration; return `${String(Math.floor((total % 1440) / 60)).padStart(2,"0")}:${String(total % 60).padStart(2,"0")}${total >= 1440 ? " (+1 день)" : ""}`; };
+const nextRepeatDate = (date: string, type: Task["repeat_type"], interval: number) => { const d = new Date(date + "T12:00:00"); if (type === "daily") d.setDate(d.getDate() + interval); else if (type === "weekly") d.setDate(d.getDate() + 7 * interval); else if (type === "monthly") { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + interval); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0, 12).getDate(); d.setDate(Math.min(day, last)); } return toDateKey(d); };
 const taskConflicts = (task: Task, allTasks: Task[]) => { if (task.done) return []; const start = new Date(`${task.date}T${task.time}:00`).getTime(); const end = start + task.duration_minutes * 60000; return allTasks.filter(other => { if (other.id === task.id || other.done) return false; const otherStart = new Date(`${other.date}T${other.time}:00`).getTime(); const otherEnd = otherStart + other.duration_minutes * 60000; return start < otherEnd && otherStart < end; }); };
 const shiftInterval = (shift: Pick<WorkShift,"shift_date"|"start_time"|"end_date"|"end_time">) => ({ start:new Date(`${shift.shift_date}T${shift.start_time}:00`).getTime(), end:new Date(`${shift.end_date}T${shift.end_time}:00`).getTime() });
 const intervalsOverlap = (a:{start:number;end:number},b:{start:number;end:number}) => a.start < b.end && b.start < a.end;
@@ -111,6 +112,9 @@ export default function App() {
   const [editTaskDuration, setEditTaskDuration] = useState("30");
   const [editTaskCategory, setEditTaskCategory] = useState("Личное");
   const [editTaskPriority, setEditTaskPriority] = useState<Task["priority"]>("Средний");
+  const [editRepeatType, setEditRepeatType] = useState<Task["repeat_type"]>("none");
+  const [editRepeatInterval, setEditRepeatInterval] = useState("1");
+  const [editRepeatUntil, setEditRepeatUntil] = useState("");
   const [editTaskSaving, setEditTaskSaving] = useState(false);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(today);
@@ -118,6 +122,9 @@ export default function App() {
   const [durationMinutes, setDurationMinutes] = useState("");
   const [category, setCategory] = useState("Личное");
   const [priority, setPriority] = useState<Task["priority"]>("Средний");
+  const [repeatType, setRepeatType] = useState<Task["repeat_type"]>("none");
+  const [repeatInterval, setRepeatInterval] = useState("1");
+  const [repeatUntil, setRepeatUntil] = useState("");
   const [scheduleHint, setScheduleHint] = useState("");
   const [filter, setFilter] = useState("Все");
   const [profileName, setProfileName] = useState("");
@@ -245,7 +252,7 @@ export default function App() {
         setTasks([]);
         setAuthError("Не удалось загрузить задачи из базы: " + error.message);
       } else {
-        setTasks((data ?? []).map((t: any) => ({ id: t.id, title: t.title, description: t.description || "", date: t.task_date, time: String(t.task_time).slice(0,5), duration_minutes: Number(t.duration_minutes) || 30, category: t.category, priority: t.priority, done: t.done, archivedAt: t.archived_at || null })));
+        setTasks((data ?? []).map((t: any) => ({ id: t.id, title: t.title, description: t.description || "", date: t.task_date, time: String(t.task_time).slice(0,5), duration_minutes: Number(t.duration_minutes) || 30, category: t.category, priority: t.priority, done: t.done, archivedAt: t.archived_at || null, repeat_type: t.repeat_type || "none", repeat_interval: Number(t.repeat_interval) || 1, repeat_until: t.repeat_until || null })));
       }
       if (subtaskError) {
         setSubtasks([]);
@@ -764,20 +771,22 @@ export default function App() {
     e.preventDefault(); if (!title.trim() || !user) return;
     const duration = Number(durationMinutes);
     if (!Number.isInteger(duration) || duration < 5 || duration > 1440) { setAuthError("Выбери продолжительность задачи."); return; }
-    const task: Task = { id: crypto.randomUUID(), title: title.trim(), description: description.trim(), date, time, duration_minutes: duration, category, priority, done: false, archivedAt: null };
+    const interval = Math.max(1, Math.min(365, Number(repeatInterval) || 1));
+    const task: Task = { id: crypto.randomUUID(), title: title.trim(), description: description.trim(), date, time, duration_minutes: duration, category, priority, done: false, archivedAt: null, repeat_type: repeatType, repeat_interval: interval, repeat_until: repeatUntil || null };
+    if (task.repeat_until && task.repeat_until < task.date) { setAuthError("Дата окончания повторения не может быть раньше даты задачи."); return; }
     const conflicts = taskConflicts(task, tasks);
     const shiftConflicts = getTaskShiftConflicts(task);
     if ((conflicts.length || shiftConflicts.length) && !window.confirm([
       conflicts.length ? "Пересечение с задачами:\n" + conflicts.map(item => "• " + item.title + " — " + item.time + " (" + item.date + ")").join("\n") : "",
       shiftConflicts.length ? "Пересечение с рабочими сменами:\n" + shiftConflicts.map(item => "• " + item.title + " — " + item.start_time + "–" + item.end_time + " (" + item.shift_date + ")").join("\n") : ""
     ].filter(Boolean).join("\n\n") + "\n\nВсё равно добавить задачу?")) return;
-    const { data, error } = await supabase.from("tasks").insert({ id: task.id, user_id: user.id, title: task.title, description: task.description, task_date: task.date, task_time: task.time, duration_minutes: task.duration_minutes, category: task.category, priority: task.priority, done: false }).select("id").single();
+    const { data, error } = await supabase.from("tasks").insert({ id: task.id, user_id: user.id, title: task.title, description: task.description, task_date: task.date, task_time: task.time, duration_minutes: task.duration_minutes, category: task.category, priority: task.priority, done: false, repeat_type: task.repeat_type, repeat_interval: task.repeat_interval, repeat_until: task.repeat_until }).select("id").single();
     if (error || !data?.id) {
       setAuthError("Задача не подтверждена базой данных: " + (error?.message || "нет подтверждения сохранения"));
       return;
     }
     setTasks(prev => [...prev, task]);
-    setTitle(""); setDescription(""); setDurationMinutes(""); setScheduleHint(""); setShowForm(false);
+    setTitle(""); setDescription(""); setDurationMinutes(""); setRepeatType("none"); setRepeatInterval("1"); setRepeatUntil(""); setScheduleHint(""); setShowForm(false);
   }
   function openTaskEditor(task: Task) {
     setNewSubtaskTitle("");
@@ -790,6 +799,9 @@ export default function App() {
     setEditTaskDuration(String(task.duration_minutes || 30));
     setEditTaskCategory(task.category || "Личное");
     setEditTaskPriority(task.priority || "Средний");
+    setEditRepeatType(task.repeat_type || "none");
+    setEditRepeatInterval(String(task.repeat_interval || 1));
+    setEditRepeatUntil(task.repeat_until || "");
   }
   async function addSubtask() {
     const title = newSubtaskTitle.trim();
@@ -836,10 +848,14 @@ export default function App() {
       task_time: editTaskTime,
       duration_minutes: duration,
       category: editTaskCategory,
-      priority: editTaskPriority
+      priority: editTaskPriority,
+      repeat_type: editRepeatType,
+      repeat_interval: Math.max(1, Math.min(365, Number(editRepeatInterval) || 1)),
+      repeat_until: editRepeatUntil || null
     };
+    if (changes.repeat_until && changes.repeat_until < changes.task_date) { setAuthError("Дата окончания повторения не может быть раньше даты задачи."); return; }
     const savedTaskId = editingTaskId;
-    const candidate: Task = { id: savedTaskId, title: changes.title, description: changes.description, date: changes.task_date, time: changes.task_time, duration_minutes: changes.duration_minutes, category: changes.category, priority: changes.priority, done: tasks.find(task => task.id === savedTaskId)?.done ?? false, archivedAt: tasks.find(task => task.id === savedTaskId)?.archivedAt ?? null };
+    const candidate: Task = { id: savedTaskId, title: changes.title, description: changes.description, date: changes.task_date, time: changes.task_time, duration_minutes: changes.duration_minutes, category: changes.category, priority: changes.priority, done: tasks.find(task => task.id === savedTaskId)?.done ?? false, archivedAt: tasks.find(task => task.id === savedTaskId)?.archivedAt ?? null, repeat_type: changes.repeat_type, repeat_interval: changes.repeat_interval, repeat_until: changes.repeat_until };
     const conflicts = taskConflicts(candidate, tasks);
     const shiftConflicts = getTaskShiftConflicts(candidate);
     if ((conflicts.length || shiftConflicts.length) && !window.confirm([
@@ -856,7 +872,7 @@ export default function App() {
     }
     setTasks(prev => prev.map(task => task.id === editingTaskId ? {
       ...task, title: changes.title, description: changes.description, date: changes.task_date, time: changes.task_time,
-      duration_minutes: changes.duration_minutes, category: changes.category, priority: changes.priority
+      duration_minutes: changes.duration_minutes, category: changes.category, priority: changes.priority, repeat_type: changes.repeat_type, repeat_interval: changes.repeat_interval, repeat_until: changes.repeat_until
     } : task));
     setEditingTaskId("");
     if (shouldSyncToGoogle) {
@@ -888,9 +904,19 @@ export default function App() {
   }
   async function toggle(id: string) {
     const task = tasks.find(t => t.id === id); if (!task) return;
-    const { error } = await supabase.from("tasks").update({ done: !task.done }).eq("id", id).eq("user_id", user!.id);
+    const nextDone = !task.done;
+    const { error } = await supabase.from("tasks").update({ done: nextDone }).eq("id", id).eq("user_id", user!.id);
     if (error) { setAuthError("Не удалось обновить задачу: " + error.message); return; }
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, done: nextDone } : t));
+    if (nextDone && task.repeat_type !== "none") {
+      const nextDate = nextRepeatDate(task.date, task.repeat_type, task.repeat_interval || 1);
+      if (!task.repeat_until || nextDate <= task.repeat_until) {
+        const nextId = crypto.randomUUID();
+        const { data: nextRow, error: nextError } = await supabase.from("tasks").insert({ id:nextId, user_id:user!.id, title:task.title, description:task.description, task_date:nextDate, task_time:task.time, duration_minutes:task.duration_minutes, category:task.category, priority:task.priority, done:false, repeat_type:task.repeat_type, repeat_interval:task.repeat_interval, repeat_until:task.repeat_until }).select("id").single();
+        if (nextError || !nextRow?.id) { setAuthError("Задача выполнена, но следующую повторяющуюся задачу не удалось создать: " + (nextError?.message || "нет подтверждения")); return; }
+        setTasks(prev => [...prev, { ...task, id:nextId, date:nextDate, done:false, archivedAt:null }]);
+      }
+    }
   }
   async function remove(id: string) {
     const { error } = await supabase.from("tasks").delete().eq("id", id).eq("user_id", user!.id);
