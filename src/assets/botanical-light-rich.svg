@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 941" fill="none">
+<defs>
+ <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173d2b"/><stop offset=".48" stop-color="#315f3d"/><stop offset="1" stop-color="#789477"/></linearGradient>
+ <linearGradient id="leaf2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#789878"/><stop offset="1" stop-color="#c1cfb5"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#c5a45e" stop-opacity=".12"/><stop offset=".5" stop-color="#c5a45e" stop-opacity=".85"/><stop offset="1" stop-color="#c5a45e" stop-opacity=".12"/></linearGradient>
+ <g id="a"><path d="M0 0C-34-28-67-88-18-147C33-113 42-49 0 0Z" fill="url(#leaf)" stroke="#385d43" stroke-opacity=".4" stroke-width="2"/><path d="M0 0Q-5-70-18-143M-5-57L-35-91M-8-83L13-111" stroke="#e4ead8" stroke-opacity=".65" stroke-width="2" fill="none"/></g>
+ <g id="b"><path d="M0 0C-48-15-93-57-75-117C-8-111 31-58 0 0Z" fill="url(#leaf2)" stroke="#6c896c" stroke-opacity=".5" stroke-width="2"/><path d="M0 0Q-36-62-72-114M-37-61L-70-70M-23-40L-23-88" stroke="#fff9e9" stroke-opacity=".7" stroke-width="2" fill="none"/></g>
+</defs>
+<!-- fine golden arcs -->
+<path d="M-60 230C210 35 360 130 600 -20M-60 280C190 100 380 190 610 35" stroke="url(#gold)" stroke-width="3"/>
+<path d="M1050 990C1250 760 1450 830 1740 590M1070 1030C1300 820 1500 890 1740 670" stroke="url(#gold)" stroke-width="3"/>
+<!-- dense upper-left foliage -->
+<g stroke="#668568" stroke-width="9" stroke-linecap="round" opacity=".8"><path d="M-30 20C110 100 220 210 360 390"/><path d="M60 100C170 85 245 45 310 -20"/><path d="M120 165C250 190 330 190 440 140"/><path d="M210 265C310 270 390 315 480 390"/></g>
+<g><use href="#a" transform="translate(55 95) rotate(-52) scale(1.5)"/><use href="#b" transform="translate(130 165) rotate(65) scale(1.3)"/><use href="#a" transform="translate(205 240) rotate(-42) scale(1.45)"/><use href="#b" transform="translate(280 320) rotate(58) scale(1.35)"/><use href="#a" transform="translate(270 70) rotate(48) scale(1.2)"/><use href="#b" transform="translate(360 150) rotate(72) scale(1.15)"/><use href="#a" transform="translate(390 285) rotate(52) scale(1.12)"/><use href="#b" transform="translate(90 300) rotate(-68) scale(1.05)"/><use href="#a" transform="translate(470 70) rotate(68) scale(.9)"/></g>
+<!-- leaves hanging from top -->
+<g><use href="#b" transform="translate(610 -12) rotate(155) scale(1.05)"/><use href="#a" transform="translate(780 5) rotate(165) scale(.85)"/><use href="#b" transform="translate(980 5) rotate(190) scale(.95)"/><use href="#a" transform="translate(1160 10) rotate(205) scale(1.05)"/><use href="#b" transform="translate(1390 30) rotate(210) scale(1.25)"/><use href="#a" transform="translate(1550 80) rotate(220) scale(1.35)"/></g>
+<!-- left lower foliage -->
+<g stroke="#829a7b" stroke-width="8" stroke-linecap="round" opacity=".75"><path d="M-35 720C130 630 245 720 410 900"/><path d="M80 675C120 560 190 500 270 445"/><path d="M180 755C290 690 390 700 500 760"/></g>
+<g><use href="#b" transform="translate(65 690) rotate(-65) scale(1.35)"/><use href="#a" transform="translate(155 735) rotate(48) scale(1.5)"/><use href="#b" transform="translate(255 800) rotate(65) scale(1.28)"/><use href="#a" transform="translate(220 560) rotate(-35) scale(1.1)"/><use href="#b" transform="translate(360 845) rotate(70) scale(1.1)"/><use href="#a" transform="translate(35 850) rotate(-70) scale(1.2)"/></g>
+<!-- lush right side -->
+<g stroke="#486e50" stroke-width="10" stroke-linecap="round" opacity=".85"><path d="M1700 80C1540 190 1440 340 1320 520"/><path d="M1660 270C1510 280 1400 350 1280 470"/><path d="M1700 520C1510 560 1400 670 1260 850"/><path d="M1600 940C1450 800 1370 700 1240 570"/></g>
+<g><use href="#a" transform="translate(1640 155) rotate(225) scale(1.55)"/><use href="#b" transform="translate(1530 265) rotate(240) scale(1.4)"/><use href="#a" transform="translate(1450 390) rotate(220) scale(1.5)"/><use href="#b" transform="translate(1370 500) rotate(245) scale(1.3)"/><use href="#a" transform="translate(1640 530) rotate(250) scale(1.45)"/><use href="#b" transform="translate(1510 660) rotate(235) scale(1.4)"/><use href="#a" transform="translate(1400 770) rotate(230) scale(1.5)"/><use href="#b" transform="translate(1300 860) rotate(245) scale(1.25)"/><use href="#a" transform="translate(1580 900) rotate(140) scale(1.35)"/><use href="#b" transform="translate(1260 650) rotate(155) scale(1.05)"/></g>
+<!-- soft floating leaves across the open center -->
+<g opacity=".72"><use href="#b" transform="translate(630 280) rotate(215) scale(.55)"/><use href="#a" transform="translate(980 185) rotate(205) scale(.48)"/><use href="#b" transform="translate(1080 600) rotate(230) scale(.58)"/><use href="#a" transform="translate(720 760) rotate(225) scale(.42)"/><use href="#b" transform="translate(520 500) rotate(210) scale(.38)"/></g>
+<g fill="#c6a45e" opacity=".8"><circle cx="170" cy="420" r="4"/><circle cx="430" cy="150" r="3"/><circle cx="520" cy="210" r="2.5"/><circle cx="1160" cy="190" r="3.5"/><circle cx="1210" cy="250" r="2.5"/><circle cx="1040" cy="820" r="3"/><circle cx="470" cy="900" r="2.5"/><circle cx="1460" cy="450" r="3"/><circle cx="1320" cy="300" r="2"/></g>
+</svg>
