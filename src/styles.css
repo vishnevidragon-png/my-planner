@@ -3703,3 +3703,26 @@ body::before {
     opacity: .88 !important;
   }
 }
+
+
+/* LIGHT THEME — subtle living botanical movement, matching the dark theme atmosphere */
+:root[data-theme="light"] body::after {
+  transform-origin: center center;
+  animation: plannerBotanicalFloat 34s ease-in-out infinite alternate !important;
+  will-change: transform;
+}
+@keyframes plannerBotanicalFloat {
+  0% { transform: translate3d(-0.25%, 0, 0) scale(1); }
+  50% { transform: translate3d(0.35%, -0.25%, 0) scale(1.012); }
+  100% { transform: translate3d(0.1%, 0.3%, 0) scale(1.006); }
+}
+@media (max-width: 650px) {
+  :root[data-theme="light"] body::after {
+    animation-duration: 42s !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="light"] body::after {
+    animation: none !important;
+  }
+}
