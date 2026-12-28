@@ -3642,3 +3642,40 @@ body::before {
   from { background-position: 0 0, 0 0, 0 0; }
   to { background-position: 46px 46px, 0 0, 0 0; }
 }
+
+
+/* FIX: the light-theme shell had a higher-specificity opaque background.
+   Keep the app canvas transparent so the botanical page layer can show through. */
+:root[data-theme="light"] .app-shell,
+:root[data-theme="light"] .main,
+:root[data-theme="light"] #root {
+  background: transparent !important;
+}
+:root[data-theme="light"] body {
+  background-color: #f5f3ed !important;
+}
+:root[data-theme="light"] body::before {
+  z-index: 0 !important;
+  opacity: 1 !important;
+  background-image:
+    radial-gradient(ellipse at 9% 12%, rgba(166, 196, 171, .42) 0%, transparent 36%),
+    radial-gradient(ellipse at 92% 18%, rgba(220, 205, 166, .36) 0%, transparent 31%),
+    radial-gradient(ellipse at 74% 88%, rgba(132, 174, 147, .34) 0%, transparent 38%),
+    url("./assets/botanical-light.webp") !important;
+  background-size: auto, auto, auto, cover !important;
+  background-position: center, center, center, right center !important;
+  background-repeat: no-repeat !important;
+}
+:root[data-theme="light"] .sidebar,
+:root[data-theme="light"] .topbar,
+:root[data-theme="light"] .mobile-tabbar {
+  background: rgba(248, 247, 239, .66) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+}
+@media (max-width: 650px) {
+  :root[data-theme="light"] body::before {
+    background-position: center, center, center, 68% center !important;
+    background-size: auto, auto, auto, cover !important;
+  }
+}
