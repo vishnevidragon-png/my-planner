@@ -3786,3 +3786,33 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   body::before { animation: none !important; }
 }
+
+
+/* Richer approved botanical wallpaper for the light theme. */
+:root[data-theme="light"] body::after {
+  content: "" !important;
+  position: fixed !important;
+  inset: -3vh -3vw !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background-image: url("./assets/botanical-light-rich.svg") !important;
+  background-repeat: no-repeat !important;
+  background-position: 50% 50% !important;
+  background-size: 106% 106% !important;
+  opacity: .94 !important;
+  mix-blend-mode: multiply !important;
+  animation: plannerSharedBackgroundDrift 32s ease-in-out infinite alternate !important;
+  will-change: background-position;
+}
+@media (max-width: 650px) {
+  :root[data-theme="light"] body::after {
+    inset: -4vh -4vw !important;
+    background-image: url("./assets/botanical-light-rich-mobile.svg") !important;
+    background-position: 50% 50% !important;
+    background-size: 108% 108% !important;
+    animation-duration: 38s !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="light"] body::after { animation: none !important; }
+}
