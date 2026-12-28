@@ -3580,3 +3580,65 @@ body::before {
   -webkit-text-fill-color: #b7c5ba !important;
   text-shadow: none !important;
 }
+
+
+/* LIGHT THEME — make the approved botanical atmosphere clearly visible */
+:root:not([data-theme="dark"]) body::before {
+  background:
+    radial-gradient(ellipse at 9% 12%, rgba(166, 196, 171, .48) 0%, transparent 36%),
+    radial-gradient(ellipse at 92% 18%, rgba(220, 205, 166, .42) 0%, transparent 31%),
+    radial-gradient(ellipse at 74% 88%, rgba(132, 174, 147, .38) 0%, transparent 38%),
+    linear-gradient(115deg, rgba(247, 245, 236, .12), rgba(235, 241, 230, .02) 48%, rgba(226, 234, 220, .10)),
+    url("./assets/botanical-light.webp") right center / cover no-repeat;
+  opacity: .94;
+}
+:root:not([data-theme="dark"]) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .26;
+  background-image:
+    radial-gradient(circle, rgba(190, 157, 100, .48) 1px, transparent 1.7px),
+    linear-gradient(118deg, transparent 0 42%, rgba(111, 151, 123, .10) 42.15%, transparent 42.35% 100%),
+    linear-gradient(28deg, transparent 0 76%, rgba(190, 157, 100, .10) 76.15%, transparent 76.35% 100%);
+  background-size: 46px 46px, 100% 100%, 100% 100%;
+  mask-image: radial-gradient(ellipse at 82% 50%, black, transparent 70%);
+  animation: plannerLightDust 34s linear infinite;
+}
+:root:not([data-theme="dark"]) .sidebar,
+:root:not([data-theme="dark"]) .topbar,
+:root:not([data-theme="dark"]) .mobile-tabbar {
+  background: rgba(248, 247, 239, .70) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+:root:not([data-theme="dark"]) .task-row,
+:root:not([data-theme="dark"]) .task-list,
+:root:not([data-theme="dark"]) .stat-card,
+:root:not([data-theme="dark"]) .finance-panel,
+:root:not([data-theme="dark"]) .finance-summary-card,
+:root:not([data-theme="dark"]) .shift-card,
+:root:not([data-theme="dark"]) .board-workspace,
+:root:not([data-theme="dark"]) .settings-card,
+:root:not([data-theme="dark"]) .notification-settings-card {
+  background-color: rgba(250, 249, 243, .76) !important;
+  backdrop-filter: blur(13px);
+  -webkit-backdrop-filter: blur(13px);
+}
+@media (max-width: 650px) {
+  :root:not([data-theme="dark"]) body::before {
+    background-size: auto, auto, auto, auto, cover;
+    background-position: 8% 8%, 94% 12%, 78% 92%, center, 68% center;
+    opacity: .96;
+  }
+  :root:not([data-theme="dark"]) body::after { opacity: .20; }
+  :root:not([data-theme="dark"]) .sidebar {
+    background: rgba(248, 247, 239, .72) !important;
+  }
+}
+@keyframes plannerLightDust {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 46px 46px, 0 0, 0 0; }
+}
