@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280" fill="none">
+<defs>
+ <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173d2b"/><stop offset=".5" stop-color="#315f3d"/><stop offset="1" stop-color="#789477"/></linearGradient>
+ <linearGradient id="leaf2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#789878"/><stop offset="1" stop-color="#c1cfb5"/></linearGradient>
+ <g id="a"><path d="M0 0C-34-28-67-88-18-147C33-113 42-49 0 0Z" fill="url(#leaf)" stroke="#385d43" stroke-opacity=".4" stroke-width="2"/><path d="M0 0Q-5-70-18-143M-5-57L-35-91M-8-83L13-111" stroke="#e4ead8" stroke-opacity=".65" stroke-width="2" fill="none"/></g>
+ <g id="b"><path d="M0 0C-48-15-93-57-75-117C-8-111 31-58 0 0Z" fill="url(#leaf2)" stroke="#6c896c" stroke-opacity=".5" stroke-width="2"/><path d="M0 0Q-36-62-72-114M-37-61L-70-70" stroke="#fff9e9" stroke-opacity=".7" stroke-width="2" fill="none"/></g>
+</defs>
+<!-- top canopy -->
+<g><use href="#a" transform="translate(55 90) rotate(-55) scale(1.55)"/><use href="#b" transform="translate(150 145) rotate(65) scale(1.3)"/><use href="#a" transform="translate(255 105) rotate(45) scale(1.25)"/><use href="#b" transform="translate(360 70) rotate(175) scale(1.1)"/><use href="#a" transform="translate(480 110) rotate(210) scale(1.35)"/><use href="#b" transform="translate(610 170) rotate(225) scale(1.45)"/></g>
+<!-- left edge cascade -->
+<g><use href="#a" transform="translate(15 300) rotate(-60) scale(1.35)"/><use href="#b" transform="translate(90 420) rotate(60) scale(1.3)"/><use href="#a" transform="translate(20 570) rotate(-55) scale(1.45)"/><use href="#b" transform="translate(100 710) rotate(55) scale(1.35)"/><use href="#a" transform="translate(10 900) rotate(-60) scale(1.5)"/><use href="#b" transform="translate(100 1040) rotate(60) scale(1.35)"/></g>
+<!-- right edge cascade -->
+<g><use href="#b" transform="translate(700 300) rotate(235) scale(1.4)"/><use href="#a" transform="translate(630 440) rotate(220) scale(1.35)"/><use href="#b" transform="translate(710 600) rotate(240) scale(1.45)"/><use href="#a" transform="translate(625 760) rotate(220) scale(1.5)"/><use href="#b" transform="translate(710 930) rotate(240) scale(1.5)"/><use href="#a" transform="translate(610 1090) rotate(220) scale(1.35)"/></g>
+<!-- lower canopy -->
+<g><use href="#a" transform="translate(120 1250) rotate(130) scale(1.3)"/><use href="#b" transform="translate(280 1270) rotate(150) scale(1.25)"/><use href="#a" transform="translate(450 1260) rotate(210) scale(1.35)"/><use href="#b" transform="translate(590 1240) rotate(225) scale(1.35)"/></g>
+</svg>
