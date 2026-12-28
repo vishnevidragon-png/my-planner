@@ -90,8 +90,9 @@ export default function App() {
   const [taskSyncingId, setTaskSyncingId] = useState("");
   const [taskSyncErrors, setTaskSyncErrors] = useState<Record<string, string>>({});
   const [active, setActive] = useState("Сегодня");
-  const [showGettingStarted, setShowGettingStarted] = useState(() => localStorage.getItem("my-planner-getting-started-v1") !== "done");
-  const dismissGettingStarted = () => { localStorage.setItem("my-planner-getting-started-v1", "done"); setShowGettingStarted(false); };
+  const [showOnboardingWelcome, setShowOnboardingWelcome] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState<number | null>(null);
+  const onboardingStorageKey = user ? `my-planner-onboarding-v2-${user.id}` : "";
   const [showMobileMore, setShowMobileMore] = useState(false);
   const [calendarMode, setCalendarMode] = useState<"Месяц" | "Неделя" | "День">("Месяц");
   const [selectedDate, setSelectedDate] = useState(today);
@@ -150,6 +151,35 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("my-planner-theme-v2", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!user) { setShowOnboardingWelcome(false); setOnboardingStep(null); return; }
+    const completed = localStorage.getItem(`my-planner-onboarding-v2-${user.id}`) === "done";
+    setShowOnboardingWelcome(!completed);
+    setOnboardingStep(null);
+  }, [user]);
+
+  const finishOnboarding = () => {
+    if (user) localStorage.setItem(`my-planner-onboarding-v2-${user.id}`, "done");
+    setShowOnboardingWelcome(false);
+    setOnboardingStep(null);
+  };
+  const startOnboarding = () => { setShowOnboardingWelcome(false); setOnboardingStep(0); setActive("Сегодня"); setShowMobileMore(false); };
+  const onboardingSteps = [
+    { section: "Сегодня", title: "Главный экран — твой центр управления", description: "Здесь начинается каждый день. Ты видишь приветствие, сводку задач и основные события на сегодня. Возвращайся сюда, чтобы быстро оценить свой день и перейти к нужному действию." },
+    { section: "Все задачи", title: "Задачи — всё, что важно не забыть", description: "Создавай задачи, добавляй описание, дату, время и продолжительность. Расставляй приоритеты, разбивай большие дела на подзадачи и отмечай выполнение. Планнер поможет подобрать свободное время." },
+    { section: "Календарь", title: "Календарь — общая картина расписания", description: "В календаре собраны задачи и рабочие смены. Переключайся между месяцем, неделей и днём, чтобы видеть занятость и планировать без накладок." },
+    { section: "Мои смены", title: "Рабочие смены — твой график", description: "Добавляй смены, место работы, время начала и окончания, перерывы и оплату. Можно настроить повторяющийся график. Смены учитываются при подборе свободного времени." },
+    { section: "Финансы", title: "Финансы — доходы, расходы и цели", description: "Записывай поступления и расходы, отмечай плановые и фактические операции, следи за итогами месяца и создавай цели накоплений. Оплата смен может попадать сюда автоматически." },
+    { section: "Доски", title: "Совместные доски — работа вместе", description: "Создавай доски для проектов и общих дел, добавляй карточки, сроки и ответственных, приглашай участников. Это удобно для командных задач и совместных планов." },
+    { section: "Настройки", title: "Напоминания — держи планы под контролем", description: "Выбирай, как получать напоминания: внутри Планнера, по электронной почте и через подключённый Google Календарь. В центре уведомлений можно посмотреть важные события." }
+  ];
+  const goToOnboardingStep = (step: number) => {
+    const safeStep = Math.max(0, Math.min(step, onboardingSteps.length - 1));
+    setOnboardingStep(safeStep);
+    setActive(onboardingSteps[safeStep].section);
+    setShowMobileMore(false);
+  };
 
   useEffect(() => {
     const inviteToken = new URLSearchParams(window.location.search).get("invite");
@@ -928,9 +958,25 @@ export default function App() {
     </aside>
     <main className="main">
       <header className="topbar"><div className="crumb">Моё пространство <span>/</span> <b>{active}</b></div><div className="topbar-actions"><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Включить тёмную тему" : "Включить светлую тему"}>{theme === "light" ? <Moon size={17}/> : <Sun size={17}/>}<span>{theme === "light" ? "Тёмная тема" : "Светлая тема"}</span></button><button className="primary-btn top-add" onClick={()=>setShowForm(true)}><Plus size={18}/> Новая задача</button></div></header>
+      {(showOnboardingWelcome || onboardingStep !== null) && <div className="onboarding-backdrop" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+        {showOnboardingWelcome ? <section className="onboarding-panel onboarding-welcome-panel">
+          <div className="onboarding-kicker">MY PLANNER · ПЕРВОЕ ЗНАКОМСТВО</div>
+          <h2 id="onboarding-title">Добро пожаловать в My Planner!</h2>
+          <p>Сейчас мы покажем, как пользоваться планером, где находятся основные разделы и как собрать в одном месте задачи, расписание и финансы.</p>
+          <div className="onboarding-question">Вы уже пользовались My Planner?</div>
+          <div className="onboarding-choice-row"><button type="button" className="onboarding-primary" onClick={finishOnboarding}>Да, я уже знаком(а)</button><button type="button" className="onboarding-secondary" onClick={startOnboarding}>Нет, я впервые</button></div>
+          <button type="button" className="onboarding-skip-welcome" onClick={finishOnboarding}>Перейти к планеру</button>
+        </section> : onboardingStep !== null && <section className="onboarding-panel onboarding-tour-panel">
+          <div className="onboarding-tour-top"><span className="onboarding-kicker">ЗНАКОМСТВО С ПЛАНЕРОМ</span><span className="onboarding-counter">{onboardingStep + 1} / {onboardingSteps.length}</span></div>
+          <div className="onboarding-progress"><span style={{width:`${((onboardingStep + 1) / onboardingSteps.length) * 100}%`}}/></div>
+          <h2 id="onboarding-title">{onboardingSteps[onboardingStep].title}</h2>
+          <p>{onboardingSteps[onboardingStep].description}</p>
+          <div className="onboarding-tour-footer"><button type="button" className="onboarding-skip" onClick={finishOnboarding}>Пропустить обучение</button><div className="onboarding-navigation">{onboardingStep > 0 && <button type="button" className="onboarding-secondary" onClick={()=>goToOnboardingStep(onboardingStep - 1)}>Назад</button>}<button type="button" className="onboarding-primary" onClick={()=>onboardingStep === onboardingSteps.length - 1 ? finishOnboarding() : goToOnboardingStep(onboardingStep + 1)}>{onboardingStep === onboardingSteps.length - 1 ? "Завершить" : "Далее"}</button></div></div>
+        </section>}
+      </div>}
       {authError && <div className="inline-error">{authError}<button onClick={()=>setAuthError("")}>×</button></div>}
       <>{active === "Сегодня" && <><section className="home-greeting"><div className="home-avatar">{(profileName || "М").trim().charAt(0).toUpperCase()}</div><div className="home-greeting-copy"><span>Привет,</span><b>{profileName.split(" ")[0] || "Юлия"}!</b></div><button className="home-settings" onClick={()=>setActive("Настройки")} aria-label="Настройки"><Settings size={21}/></button></section><section className="welcome-banner"><div className="welcome-banner-copy"><h1>Всё начинается<br/>с шага</h1><span className="banner-stroke"></span></div><button className="banner-arrow" onClick={()=>setShowForm(true)} aria-label="Добавить первую задачу"><ChevronRight size={22}/></button></section>
-      {showGettingStarted && <section className="getting-started-card"><div className="getting-started-top"><div><div className="eyebrow">БЫСТРЫЙ СТАРТ</div><h2>С чего начать?</h2><p>Планнер помогает собрать дела, расписание и деньги в одном месте. Вот короткий маршрут:</p></div><button type="button" className="getting-started-close" onClick={dismissGettingStarted} aria-label="Скрыть подсказку"><X size={18}/></button></div><div className="getting-started-steps"><button type="button" onClick={()=>setShowForm(true)}><span>01</span><b>Добавь задачу</b><small>Укажи дату, время и продолжительность — Планнер поможет найти свободный слот.</small></button><button type="button" onClick={()=>setActive("Календарь")}><span>02</span><b>Посмотри календарь</b><small>Здесь собраны задачи и рабочие смены, чтобы видеть занятость целиком.</small></button><button type="button" onClick={()=>setActive("Мои смены")}><span>03</span><b>Настрой рабочие смены</b><small>Добавляй график, перерывы и оплату — смены учитываются при планировании.</small></button><button type="button" onClick={()=>setActive("Финансы")}><span>04</span><b>Веди финансы</b><small>Записывай доходы, расходы и цели накоплений. Оплата смен может добавляться автоматически.</small></button></div><div className="getting-started-footer"><span>Совместные доски и напоминания доступны в меню разделов.</span><button type="button" onClick={dismissGettingStarted}>Понятно, начать</button></div></section>}<div className="home-section-heading"><h2>Сегодня</h2><span>{new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</span><CalendarDays size={17}/></div><section className="stats home-stats"><div className="stat-card"><div className="stat-top"><CheckCircle2 size={19}/><span>ЗАДАЧ</span></div><strong>{todayTasks.length}</strong><small>на сегодня</small></div><div className="stat-card"><div className="stat-top"><Clock3 size={19}/><span>В ПРОЦЕССЕ</span></div><strong>{todayTasks.filter(t=>!t.done).length}</strong><small>ещё впереди</small></div><div className="stat-card"><div className="stat-top"><Target size={19}/><span>ВАЖНАЯ</span></div><strong>{todayTasks.filter(t=>t.priority==="Высокий").length}</strong><small>высокий приоритет</small></div></section></>}</>
+<div className="home-section-heading"><h2>Сегодня</h2><span>{new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</span><CalendarDays size={17}/></div><section className="stats home-stats"><div className="stat-card"><div className="stat-top"><CheckCircle2 size={19}/><span>ЗАДАЧ</span></div><strong>{todayTasks.length}</strong><small>на сегодня</small></div><div className="stat-card"><div className="stat-top"><Clock3 size={19}/><span>В ПРОЦЕССЕ</span></div><strong>{todayTasks.filter(t=>!t.done).length}</strong><small>ещё впереди</small></div><div className="stat-card"><div className="stat-top"><Target size={19}/><span>ВАЖНАЯ</span></div><strong>{todayTasks.filter(t=>t.priority==="Высокий").length}</strong><small>высокий приоритет</small></div></section></>}</>
       
       {active === "Уведомления" ? <section className="notifications-section">
         <div className="section-heading"><div><div className="eyebrow">ВАЖНОЕ НЕ ПОТЕРЯЕТСЯ</div><h2>Уведомления</h2></div>{unreadNotifications>0&&<button className="text-btn" onClick={markAllNotificationsRead}>Прочитать все</button>}</div>
