@@ -20,6 +20,10 @@ create table if not exists public.tasks (
   priority text not null default 'Средний'
     check (priority in ('Низкий', 'Средний', 'Высокий')),
   done boolean not null default false,
+  repeat_type text not null default 'none' check (repeat_type in ('none','daily','weekly','monthly')),
+  repeat_interval integer not null default 1 check (repeat_interval between 1 and 365),
+  repeat_until date,
+  constraint tasks_repeat_until_valid check (repeat_until is null or repeat_until >= task_date),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -335,3 +339,5 @@ create policy "Users can delete own task subtasks"
 revoke all on public.task_subtasks from anon;
 grant select, insert, update, delete on public.task_subtasks to authenticated;
 grant all on public.task_subtasks to service_role;
+
+create index if not exists tasks_user_repeat_idx on public.tasks (user_id, repeat_type, task_date) where repeat_type <> 'none';
