@@ -3679,3 +3679,26 @@ body::before {
     background-size: auto, auto, auto, cover !important;
   }
 }
+
+
+/* Dedicated botanical image layer: keep foliage visible on narrow screens. */
+:root[data-theme="light"] body::after {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background-image: url("./assets/botanical-light.webp") !important;
+  background-repeat: no-repeat !important;
+  background-position: right center !important;
+  background-size: min(62vw, 920px) auto !important;
+  opacity: .48 !important;
+  mix-blend-mode: multiply;
+}
+@media (max-width: 650px) {
+  :root[data-theme="light"] body::after {
+    background-position: center top !important;
+    background-size: 100% auto !important;
+    opacity: .42 !important;
+  }
+}
