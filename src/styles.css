@@ -3543,3 +3543,7 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   body::before { animation: none; }
 }
+
+
+/* Recurring task controls */
+.task-repeat-settings{display:grid;gap:12px;padding:16px;border:1px solid var(--border,rgba(128,150,140,.22));border-radius:16px;background:var(--surface-soft,rgba(128,150,140,.07));margin:14px 0}.task-repeat-settings>b{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#82918a)}.task-repeat-settings label{margin:0}.task-repeat-settings .board-modal-note{margin:0}
