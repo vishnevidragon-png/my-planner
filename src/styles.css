@@ -3705,20 +3705,29 @@ body::before {
 }
 
 
-/* LIGHT THEME — subtle living botanical movement, matching the dark theme atmosphere */
+/* LIGHT THEME — independent, always-on ambient motion.
+   Animate the fixed layer's background itself, not the document or scroll position. */
 :root[data-theme="light"] body::after {
-  transform-origin: center center;
-  animation: plannerBotanicalFloat 34s ease-in-out infinite alternate !important;
-  will-change: transform;
+  position: fixed !important;
+  inset: -3vh -3vw !important;
+  width: auto !important;
+  height: auto !important;
+  background-size: 106% 106% !important;
+  background-position: 48% 48% !important;
+  animation: plannerBotanicalDrift 48s ease-in-out infinite alternate !important;
+  will-change: background-position;
 }
-@keyframes plannerBotanicalFloat {
-  0% { transform: translate3d(-0.25%, 0, 0) scale(1); }
-  50% { transform: translate3d(0.35%, -0.25%, 0) scale(1.012); }
-  100% { transform: translate3d(0.1%, 0.3%, 0) scale(1.006); }
+@keyframes plannerBotanicalDrift {
+  0%   { background-position: 48% 48%; }
+  25%  { background-position: 51% 47%; }
+  50%  { background-position: 53% 51%; }
+  75%  { background-position: 49% 53%; }
+  100% { background-position: 47% 49%; }
 }
 @media (max-width: 650px) {
   :root[data-theme="light"] body::after {
-    animation-duration: 42s !important;
+    background-size: 110% 110% !important;
+    animation-duration: 56s !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
