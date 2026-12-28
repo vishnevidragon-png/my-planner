@@ -3565,3 +3565,18 @@ body::before {
 :root[data-theme="dark"] .brand small {
   color: #b7c5ba !important;
 }
+
+
+/* Final high-specificity brand tagline contrast fix */
+:root[data-theme="light"] .brand small {
+  color: #647368 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #647368 !important;
+  text-shadow: none !important;
+}
+:root[data-theme="dark"] .brand small {
+  color: #b7c5ba !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #b7c5ba !important;
+  text-shadow: none !important;
+}
