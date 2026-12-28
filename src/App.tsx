@@ -92,7 +92,6 @@ export default function App() {
   const [active, setActive] = useState("Сегодня");
   const [showOnboardingWelcome, setShowOnboardingWelcome] = useState(false);
   const [onboardingStep, setOnboardingStep] = useState<number | null>(null);
-  const onboardingStorageKey = user ? `my-planner-onboarding-v2-${user.id}` : "";
   const [showMobileMore, setShowMobileMore] = useState(false);
   const [calendarMode, setCalendarMode] = useState<"Месяц" | "Неделя" | "День">("Месяц");
   const [selectedDate, setSelectedDate] = useState(today);
