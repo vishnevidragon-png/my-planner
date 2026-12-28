@@ -2642,6 +2642,12 @@ footer span { color: var(--accent); }
 }
 @media (max-width: 650px) {
   .app-shell { display: block; }
+  /* On phones, section navigation lives in the More drawer, not above the page. */
+  .sidebar .nav-caption,
+  .sidebar > .nav-item,
+  .sidebar > .nav-submenu,
+  .sidebar-bottom { display: none !important; }
+  .sidebar { padding-bottom: 12px !important; }
   .sidebar {
     position: sticky; top: 0; z-index: 15; width: 100%; height: auto;
     padding: max(12px, env(safe-area-inset-top)) 17px 9px;
