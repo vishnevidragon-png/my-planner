@@ -90,7 +90,7 @@ export default function App() {
   const [taskSyncingId, setTaskSyncingId] = useState("");
   const [taskSyncErrors, setTaskSyncErrors] = useState<Record<string, string>>({});
   const [active, setActive] = useState("Сегодня");
-  const [expandedNav, setExpandedNav] = useState("Задачи");
+  const [expandedNav, setExpandedNav] = useState("");
   const [boardScope, setBoardScope] = useState<"personal" | "shared">("personal");
   const [financeView, setFinanceView] = useState<"overview" | "income" | "expenses" | "goals">("overview");
   const [showOnboardingWelcome, setShowOnboardingWelcome] = useState(false);
