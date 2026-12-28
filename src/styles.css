@@ -1882,6 +1882,9 @@ button:focus-visible,input:focus-visible,select:focus-visible {
     width:min(270px,calc(100vw - 28px));
     flex-direction:column;
     gap:4px;
+    max-height:calc(100dvh - 118px - env(safe-area-inset-bottom));
+    overflow-y:auto;
+    overscroll-behavior:contain;
     padding:13px;
     border:1px solid var(--border);
     border-radius:16px;
