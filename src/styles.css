@@ -2873,7 +2873,7 @@ html[data-theme="light"] .home-stats .stat-card{background:#e8e3dd!important}
  .mobile-tabbar{z-index:40}
 }
 
-html[data-theme="light"] .welcome-banner:after{background-image:url("./assets/botanical-light.webp");width:74%;height:100%;right:0;bottom:0;background-size:cover;background-position:72% 48%;opacity:1}
+html[data-theme="light"] .welcome-banner:after{background-image:url("./assets/botanical-light.svg");width:74%;height:100%;right:0;bottom:0;background-size:cover;background-position:72% 48%;opacity:1}
 html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20360%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2380958d%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23243d34%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22%2340584e%22%20d%3D%22M0%20300%20150%20140l80%2080L365%2042l170%20210%20105-85v193H0Z%22%2F%3E%3Cpath%20fill%3D%22url(%23m)%22%20opacity%3D%22.8%22%20d%3D%22m220%20220%20145-178%20170%20210-100-67-40%2025-70-65-45%2063Z%22%2F%3E%3Cpath%20fill%3D%22%23d9e0d5%22%20opacity%3D%22.85%22%20d%3D%22m365%2042%2042%2054-41-17-34%2039Z%22%2F%3E%3Cpath%20fill%3D%22%231b3028%22%20d%3D%22M0%20320%20130%20225l90%2050%20110-88%20105%2093%20105-65%20100%2074v71H0Z%22%2F%3E%3Cpath%20fill%3D%22%2312241e%22%20opacity%3D%22.7%22%20d%3D%22M0%20340q140-90%20250-30t220-5%20170%2020v35H0Z%22%2F%3E%3C%2Fsvg%3E");width:78%;height:112%;right:-2%;bottom:-13%;opacity:.72}
 
 
@@ -2982,7 +2982,7 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 }
 :root[data-theme="light"] .welcome-banner:after{
   z-index:0!important;right:0!important;bottom:0!important;width:70%!important;height:100%!important;
-  background-image:url("./assets/botanical-light.webp")!important;background-repeat:no-repeat!important;
+  background-image:url("./assets/botanical-light.svg")!important;background-repeat:no-repeat!important;
   background-position:68% 48%!important;background-size:cover!important;opacity:1!important;
 }
 :root[data-theme="light"] .welcome-banner:before{
@@ -3040,7 +3040,7 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
 /* My Planner theme backgrounds: botanical light + mountain dark */
 :root[data-theme="light"] .welcome-banner{
   background-color:#f5f0e5!important;
-  background-image:linear-gradient(90deg,rgba(248,247,240,.98) 0%,rgba(248,247,240,.88) 32%,rgba(248,247,240,.42) 57%,rgba(248,247,240,.02) 100%),url("./assets/botanical-light.webp")!important;
+  background-image:linear-gradient(90deg,rgba(248,247,240,.98) 0%,rgba(248,247,240,.88) 32%,rgba(248,247,240,.42) 57%,rgba(248,247,240,.02) 100%),url("./assets/botanical-light.svg")!important;
   background-size:cover!important;background-position:center,right center!important;background-repeat:no-repeat!important;
 }
 :root[data-theme="light"] .welcome-banner:after{display:none!important}
@@ -3090,7 +3090,7 @@ html[data-theme="dark"] .welcome-banner:after{background-image:url("data:image/s
   inset:0 0 0 auto!important;
   width:72%!important;
   height:100%!important;
-  background-image:url("./assets/botanical-light.webp")!important;
+  background-image:url("./assets/botanical-light.svg")!important;
   background-repeat:no-repeat!important;
   background-position:center center!important;
   background-size:cover!important;
@@ -3460,7 +3460,7 @@ body::before {
     radial-gradient(ellipse at 12% 8%, rgba(181, 202, 183, .44), transparent 34%),
     radial-gradient(ellipse at 88% 18%, rgba(218, 210, 187, .42), transparent 32%),
     radial-gradient(ellipse at 76% 88%, rgba(161, 190, 169, .30), transparent 35%),
-    url("./assets/botanical-light.webp") right center / cover no-repeat;
+    url("./assets/botanical-light.svg") right center / cover no-repeat;
   opacity: .78;
   animation: plannerAtmosphere 24s ease-in-out infinite alternate;
   transform: translateZ(0);
@@ -3589,7 +3589,7 @@ body::before {
     radial-gradient(ellipse at 92% 18%, rgba(220, 205, 166, .42) 0%, transparent 31%),
     radial-gradient(ellipse at 74% 88%, rgba(132, 174, 147, .38) 0%, transparent 38%),
     linear-gradient(115deg, rgba(247, 245, 236, .12), rgba(235, 241, 230, .02) 48%, rgba(226, 234, 220, .10)),
-    url("./assets/botanical-light.webp") right center / cover no-repeat;
+    url("./assets/botanical-light.svg") right center / cover no-repeat;
   opacity: .94;
 }
 :root:not([data-theme="dark"]) body::after {
@@ -3661,7 +3661,7 @@ body::before {
     radial-gradient(ellipse at 9% 12%, rgba(166, 196, 171, .42) 0%, transparent 36%),
     radial-gradient(ellipse at 92% 18%, rgba(220, 205, 166, .36) 0%, transparent 31%),
     radial-gradient(ellipse at 74% 88%, rgba(132, 174, 147, .34) 0%, transparent 38%),
-    url("./assets/botanical-light.webp") !important;
+    url("./assets/botanical-light.svg") !important;
   background-size: auto, auto, auto, cover !important;
   background-position: center, center, center, right center !important;
   background-repeat: no-repeat !important;
@@ -3688,17 +3688,18 @@ body::before {
   inset: 0 !important;
   z-index: 0 !important;
   pointer-events: none !important;
-  background-image: url("./assets/botanical-light.webp") !important;
+  background-image: url("./assets/botanical-light.svg") !important;
   background-repeat: no-repeat !important;
-  background-position: right center !important;
-  background-size: min(62vw, 920px) auto !important;
-  opacity: .48 !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  opacity: .82 !important;
   mix-blend-mode: multiply;
 }
 @media (max-width: 650px) {
   :root[data-theme="light"] body::after {
-    background-position: center top !important;
-    background-size: 100% auto !important;
-    opacity: .42 !important;
+    background-image: url("./assets/botanical-light-mobile.svg") !important;
+    background-position: center center !important;
+    background-size: cover !important;
+    opacity: .88 !important;
   }
 }
