@@ -3735,3 +3735,54 @@ body::before {
     animation: none !important;
   }
 }
+
+
+/* Unified ambient background motion: identical movement model in both themes.
+   The fixed page canvas moves independently from the scrolling app content. */
+html, body { min-height: 100%; }
+body::before {
+  position: fixed !important;
+  inset: -5vh -5vw !important;
+  width: auto !important;
+  height: auto !important;
+  background-size: 110% 110% !important;
+  background-repeat: no-repeat !important;
+  animation: plannerSharedBackgroundDrift 32s ease-in-out infinite alternate !important;
+  will-change: background-position;
+}
+:root[data-theme="light"] body::before {
+  background-position: 100% 50% !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] body::before {
+  background-position: 50% 50% !important;
+  opacity: .20 !important;
+}
+@keyframes plannerSharedBackgroundDrift {
+  0%   { background-position: 100% 50%; }
+  25%  { background-position: 94% 46%; }
+  50%  { background-position: 90% 53%; }
+  75%  { background-position: 96% 56%; }
+  100% { background-position: 100% 50%; }
+}
+/* The decorative dust layer is static; only the main artwork drifts. */
+:root[data-theme="light"] body::after {
+  animation: none !important;
+  transform: none !important;
+}
+@media (max-width: 650px) {
+  body::before {
+    inset: -4vh -8vw !important;
+    background-size: 116% 108% !important;
+    animation-duration: 38s !important;
+  }
+  :root[data-theme="light"] body::before {
+    background-position: 68% 50% !important;
+  }
+  :root[data-theme="dark"] body::before {
+    background-position: 50% 50% !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none !important; }
+}
