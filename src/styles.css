@@ -3829,3 +3829,42 @@ body::before {
 .shift-group[open] > summary > svg { transform: rotate(180deg); }
 .shift-group > .shift-row { margin: 0 10px 10px; }
 .shift-group-empty { margin: 0; padding: 2px 17px 16px; color: var(--muted, #777); font-size: 13px; }
+
+
+/* Photographic botanical wallpaper approved for the light theme. */
+:root[data-theme="light"] body::before {
+  background-image:
+    radial-gradient(ellipse at 12% 12%, rgba(178, 205, 176, .28) 0%, transparent 42%),
+    radial-gradient(ellipse at 88% 84%, rgba(222, 211, 177, .24) 0%, transparent 38%) !important;
+  background-size: auto, auto !important;
+  background-position: center, center !important;
+  opacity: 1 !important;
+}
+:root[data-theme="light"] body::after {
+  content: "" !important;
+  position: fixed !important;
+  inset: -2vh -2vw !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background-image:
+    linear-gradient(90deg, rgba(248, 247, 239, .70) 0%, rgba(248, 247, 239, .40) 43%, rgba(248, 247, 239, .12) 100%),
+    url("./assets/botanical-photo-light.webp") !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  opacity: .94 !important;
+  mix-blend-mode: normal !important;
+  animation: plannerSharedBackgroundDrift 38s ease-in-out infinite alternate !important;
+  will-change: background-position;
+}
+@media (max-width: 650px) {
+  :root[data-theme="light"] body::after {
+    inset: -3vh -10vw !important;
+    background-position: 64% center !important;
+    background-size: auto 106% !important;
+    animation-duration: 44s !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="light"] body::after { animation: none !important; }
+}
