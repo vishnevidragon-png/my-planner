@@ -3889,3 +3889,34 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="light"] body::after { animation: none !important; }
 }
+
+
+/* FINAL MOTION FIX: make the wallpaper drift visibly, not just technically animate.
+   Both themes use the same oversized canvas and the same full-width position sweep.
+   Light artwork lives on body::after; dark artwork lives on body::before. */
+@keyframes plannerVisibleWallpaperDrift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+:root[data-theme="dark"] body::before,
+:root[data-theme="light"] body::after {
+  inset: -8vh -15vw !important;
+  background-size: 130% 116% !important;
+  animation: plannerVisibleWallpaperDrift 42s ease-in-out infinite !important;
+  will-change: background-position;
+}
+@media (max-width: 650px) {
+  :root[data-theme="dark"] body::before,
+  :root[data-theme="light"] body::after {
+    inset: -7vh -22vw !important;
+    background-size: 145% 116% !important;
+    animation-duration: 42s !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"] body::before,
+  :root[data-theme="light"] body::after {
+    animation: none !important;
+  }
+}
