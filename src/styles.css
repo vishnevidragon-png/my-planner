@@ -3868,3 +3868,24 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="light"] body::after { animation: none !important; }
 }
+
+
+/* Match the light photographic wallpaper motion to the dark theme exactly. */
+:root[data-theme="light"] body::after {
+  inset: -5vh -5vw !important;
+  background-size: 110% 110% !important;
+  background-position: 100% 50% !important;
+  animation: plannerSharedBackgroundDrift 32s ease-in-out infinite alternate !important;
+  will-change: background-position;
+}
+@media (max-width: 650px) {
+  :root[data-theme="light"] body::after {
+    inset: -4vh -8vw !important;
+    background-size: 116% 108% !important;
+    background-position: 68% 50% !important;
+    animation-duration: 38s !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="light"] body::after { animation: none !important; }
+}
