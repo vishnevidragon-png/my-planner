@@ -3975,3 +3975,32 @@ body::before {
     animation: plannerAtmosphere 24s ease-in-out infinite alternate !important;
   }
 }
+
+
+/* Use the exact user-provided photograph as the light-theme wallpaper. */
+:root[data-theme="light"] body::after {
+  content: "" !important;
+  position: fixed !important;
+  inset: -8vh -15vw !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background-image: url("./assets/botanical-photo.webp") !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  opacity: .96 !important;
+  mix-blend-mode: normal !important;
+  animation: plannerVisibleWallpaperDrift 42s ease-in-out infinite !important;
+  will-change: background-position;
+}
+@media (max-width: 650px) {
+  :root[data-theme="light"] body::after {
+    inset: -7vh -22vw !important;
+    background-position: center center !important;
+    background-size: cover !important;
+    animation: plannerVisibleWallpaperDrift 42s ease-in-out infinite !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="light"] body::after { animation: none !important; }
+}
