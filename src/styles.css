@@ -3954,3 +3954,24 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="light"] body::before { animation: none !important; }
 }
+
+
+/* Align the botanical image with the mountain image's animated background layer.
+   The dark wallpaper is the third background layer; keep the light artwork third too,
+   so plannerAtmosphere moves both images along the same keyframe coordinates. */
+:root[data-theme="light"] body::before {
+  background:
+    radial-gradient(ellipse at 9% 12%, rgba(166, 196, 171, .42) 0%, transparent 36%),
+    radial-gradient(ellipse at 92% 18%, rgba(220, 205, 166, .36) 0%, transparent 31%),
+    url("./assets/botanical-light-rich.svg") right center / cover no-repeat !important;
+  background-size: auto, auto, cover !important;
+  animation: plannerAtmosphere 24s ease-in-out infinite alternate !important;
+  will-change: background-position;
+}
+@media (max-width: 650px) {
+  :root[data-theme="light"] body::before {
+    background-size: auto, auto, cover !important;
+    background-position: 8% 8%, 94% 12%, 68% center !important;
+    animation: plannerAtmosphere 24s ease-in-out infinite alternate !important;
+  }
+}
