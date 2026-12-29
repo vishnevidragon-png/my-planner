@@ -3920,3 +3920,37 @@ body::before {
     animation: none !important;
   }
 }
+
+
+/* Exact light-theme counterpart of the dark theme's original atmosphere layer.
+   Animate the botanical artwork on body::before with the same keyframes,
+   duration, easing and alternate direction used by the mountain wallpaper. */
+:root[data-theme="light"] body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background:
+    radial-gradient(ellipse at 9% 12%, rgba(166, 196, 171, .42) 0%, transparent 36%),
+    radial-gradient(ellipse at 92% 18%, rgba(220, 205, 166, .36) 0%, transparent 31%),
+    radial-gradient(ellipse at 74% 88%, rgba(132, 174, 147, .34) 0%, transparent 38%),
+    url("./assets/botanical-light-rich.svg") right center / cover no-repeat !important;
+  opacity: 1 !important;
+  animation: plannerAtmosphere 24s ease-in-out infinite alternate !important;
+  transform: translateZ(0);
+  will-change: background-position;
+}
+:root[data-theme="light"] body::after {
+  animation: none !important;
+}
+@media (max-width: 650px) {
+  :root[data-theme="light"] body::before {
+    background-size: auto, auto, auto, cover !important;
+    background-position: 8% 8%, 94% 12%, 78% 92%, 68% center !important;
+    animation: plannerAtmosphere 24s ease-in-out infinite alternate !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="light"] body::before { animation: none !important; }
+}
